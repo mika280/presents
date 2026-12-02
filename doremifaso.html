@@ -1,0 +1,489 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ドレミファソ よみあてっこ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&display=block&text=%F0%9D%84%9E">
+<style>
+/* 画面共有向けの1画面ゲーム：上のバー（何問目・タイム）／大きな五線カード／先生が押す5つの答えボタン
+   画面共有で見やすいよう、明るい1テーマに固定（相手のテーマに左右されない） */
+:root{
+  --bg:#E9EEF6; --ink:#1D2940; --sub:#5A6884; --card:#FFFFFF; --tile:#D6DEEB; --line:#C2CCDC;
+  --accent:#F0A202; --accent-ink:#5A3A00; --accent-soft:#FFF1CF;
+  --ok:#17946A; --ok-soft:#DDF4EA; --miss:#E5484D; --miss-soft:#FDE4E4;
+  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums}
+
+.screen{height:100%;box-sizing:border-box;max-width:1280px;margin:0 auto;display:grid;gap:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+
+/* ===== はじめの画面 ===== */
+#home{grid-template-rows:auto auto auto;align-content:space-between;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:clamp(20px,3vw,30px);letter-spacing:.02em}
+.brand .dot{width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.homebody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:0}
+.preview{background:var(--card);border-radius:22px;padding:18px;display:grid;place-items:center;min-height:0}
+.preview svg{width:100%;max-height:52vh}
+.settings{display:grid;gap:14px;align-content:center}
+.settings h1{margin:0;font-size:clamp(26px,3.6vw,42px);line-height:1.2;font-weight:900;text-wrap:balance}
+.settings p.lead{margin:0;color:var(--sub);font-size:clamp(14px,1.6vw,17px);line-height:1.7}
+.group{display:grid;gap:8px}
+.group .lbl{font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-width:56px;padding:10px 16px;border-radius:999px;background:var(--tile);font-weight:700;font-size:18px;color:var(--sub)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.best{font-size:14px;color:var(--sub)}
+.best b{color:var(--ink)}
+.go{justify-self:start;padding:16px 40px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:24px;
+  box-shadow:0 5px 0 #C78400}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #C78400}
+.hint{font-size:13px;color:var(--sub);line-height:1.7}
+.credit{color:var(--sub);font-size:12px;font-weight:500;line-height:1.7;margin:4px 0 0;text-align:center;opacity:.85}
+kbd{font-family:inherit;font-weight:700;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--ink)}
+
+/* ===== ゲーム画面 ===== */
+#game{grid-template-rows:auto minmax(0,1fr) auto}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.iconbtn{padding:8px 14px;border-radius:12px;background:var(--card);font-weight:700;font-size:15px;color:var(--sub)}
+.dots{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--tile)}
+.dots i.now{background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.dots i.ok{background:var(--ok)}
+.dots i.redo{background:var(--miss)}
+.clock{display:flex;align-items:baseline;gap:6px;font-weight:900}
+.clock .t{font-size:clamp(28px,4vw,44px);min-width:3.2ch;text-align:right}
+.clock .u{font-size:15px;color:var(--sub);font-weight:700}
+
+.stage{position:relative;background:var(--card);border-radius:26px;display:grid;place-items:center;min-height:0;overflow:hidden}
+#staff{width:100%;height:100%;display:grid;place-items:center;padding:3% 4%;box-sizing:border-box;min-height:0}
+.stage svg{width:100%;height:100%;max-width:1100px}
+.stage .count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,20vh,200px);font-weight:900;color:var(--accent);background:var(--card)}
+.toast{position:absolute;top:4%;left:50%;transform:translateX(-50%);padding:10px 26px;border-radius:999px;font-weight:900;
+  font-size:clamp(22px,3.6vw,38px);white-space:nowrap;pointer-events:none;opacity:0}
+.toast.ok{background:var(--ok-soft);color:var(--ok)}
+.toast.miss{background:var(--miss-soft);color:var(--miss)}
+.toast.show{animation:toast .9s ease-out forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}15%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0}}
+
+.staff line{stroke:var(--ink);stroke-width:1.6}
+.staff .clef{font-family:"Noto Music","Apple Symbols","Segoe UI Symbol",serif;fill:var(--ink)}
+.staff .head{fill:var(--ink)}
+.staff .nt.pop{animation:pop .22s ease-out}
+.staff .nt.good .head{fill:var(--ok)}
+.staff .nt.good line{stroke:var(--ok)}
+.staff .name{font-family:var(--font);font-weight:900;font-size:22px;fill:var(--ok);text-anchor:start}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+.staff .nt{transform-box:fill-box;transform-origin:center}
+
+.answers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ans{position:relative;height:clamp(64px,14vh,124px);border-radius:20px;background:var(--card);font-weight:900;
+  font-size:clamp(26px,4.4vw,52px);box-shadow:0 5px 0 var(--line);transition:background .12s}
+.ans small{position:absolute;top:8px;left:12px;font-size:12px;font-weight:700;color:var(--sub)}
+.ans:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.ans.wrong{background:var(--miss-soft);color:var(--miss);animation:shake .3s}
+.ans.right{background:var(--ok-soft);color:var(--ok)}
+.ans.reveal{box-shadow:0 0 0 4px var(--accent),0 5px 0 var(--line)}
+@keyframes shake{0%,100%{translate:0}25%{translate:-6px}75%{translate:6px}}
+.under{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+
+/* ===== けっか ===== */
+#result{grid-template-rows:auto minmax(0,1fr) auto}
+.resgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-height:0}
+.panel{background:var(--card);border-radius:22px;padding:24px;display:grid;gap:14px;align-content:start;min-height:0;overflow:auto}
+.big{display:flex;align-items:baseline;gap:8px;font-weight:900}
+.big .v{font-size:clamp(48px,8vw,92px);line-height:1}
+.big .u{font-size:20px;color:var(--sub)}
+.praise{font-size:clamp(22px,3vw,32px);font-weight:900;color:var(--accent-ink);background:var(--accent-soft);border-radius:14px;padding:10px 16px;justify-self:start}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:17px}
+.facts dt{color:var(--sub)}
+.facts dd{margin:0;font-weight:700}
+.newbest{color:var(--ok);font-weight:900}
+.panel h2{margin:0;font-size:15px;color:var(--sub);letter-spacing:.06em}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.6em;align-items:center;gap:10px;font-weight:700}
+.row .nm{font-size:22px;font-weight:900;white-space:nowrap}
+.row .track{height:18px;border-radius:9px;background:var(--bg);overflow:hidden}
+.row .fill{height:100%;border-radius:9px;background:var(--ok)}
+.row.slow .fill{background:var(--accent)}
+.row .s{text-align:right;color:var(--sub)}
+.row.slow .nm::after{content:"にがて";display:inline-block;margin-left:6px;font-size:11px;padding:2px 6px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);vertical-align:middle}
+.row .x{font-size:12px;color:var(--miss)}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.ghost{padding:14px 26px;border-radius:999px;background:var(--card);font-weight:700;font-size:18px}
+
+@media (max-width:760px){
+  .homebody,.resgrid{grid-template-columns:minmax(0,1fr)}
+  .preview{display:none}
+  body{overflow:auto}
+  #home,#result{height:auto;min-height:100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<!-- はじめ -->
+<section id="home" class="screen">
+  <div class="brand"><span class="dot"></span>ドレミファソ よみあてっこ</div>
+  <div class="homebody">
+    <div class="preview" id="preview"></div>
+    <div class="settings">
+      <h1>おんぷを 見たら<br>すぐ こえで こたえてね</h1>
+      <p class="lead">先生が画面を共有して、生徒さんの答えを先生がタップします。1問ごとの はやさを計ります。</p>
+      <div class="group">
+        <span class="lbl">でる おと</span>
+        <div class="chips" id="noteChips"></div>
+      </div>
+      <div class="group">
+        <span class="lbl">もんだいの かず</span>
+        <div class="chips" id="countChips"></div>
+      </div>
+      <div class="group">
+        <span class="lbl">おと</span>
+        <div class="chips" id="soundChips"></div>
+      </div>
+      <div class="best" id="bestLine"></div>
+      <button class="go" id="goBtn">スタート</button>
+      <div class="hint">キーボードでも答えられます：<kbd>1</kbd>〜<kbd>5</kbd> がド〜ソ、<kbd>スペース</kbd>でスタート。</div>
+    </div>
+  </div>
+  <p class="credit">このアプリは 石川美華（@mika_ishikawa_piano）が作りました。レッスンで自由に使ってください。<br>再配布・販売はご遠慮ください。　© 2026 石川美華</p>
+</section>
+
+<!-- ゲーム -->
+<section id="game" class="screen" hidden>
+  <div class="bar">
+    <button class="iconbtn" id="quitBtn">やめる</button>
+    <div class="dots" id="dots"></div>
+    <div class="clock"><span class="t num" id="clock">0.0</span><span class="u">びょう</span></div>
+  </div>
+  <div class="stage" id="stage">
+    <div id="staff"></div>
+    <div class="toast" id="toast"></div>
+    <div class="count" id="count" hidden>3</div>
+  </div>
+  <div class="grid-bottom" style="display:grid;gap:8px">
+    <div class="answers" id="answers"></div>
+    <div class="under">
+      <span>先生用：生徒さんが言った音をタップ。まちがえたら同じ音のまま もう一度。</span>
+      <button class="iconbtn" id="revealBtn">こたえを見せる</button>
+    </div>
+  </div>
+</section>
+
+<!-- けっか -->
+<section id="result" class="screen" hidden>
+  <div class="brand"><span class="dot"></span>けっか</div>
+  <div class="resgrid">
+    <div class="panel">
+      <div class="praise" id="praise"></div>
+      <div class="big"><span class="v num" id="avg"></span><span class="u">びょう／1もん</span></div>
+      <dl class="facts" id="facts"></dl>
+    </div>
+    <div class="panel">
+      <h2>おとごとの はやさ（へいきん）</h2>
+      <div class="rows" id="rows"></div>
+    </div>
+  </div>
+  <div class="btns">
+    <button class="go" id="againBtn">もういっかい</button>
+    <button class="ghost" id="homeBtn">せっていを かえる</button>
+  </div>
+</section>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NOTES = [
+    {id:'C', name:'ド',   step:-2, f:261.63},
+    {id:'D', name:'レ',   step:-1, f:293.66},
+    {id:'E', name:'ミ',   step:0,  f:329.63},
+    {id:'F', name:'ファ', step:1,  f:349.23},
+    {id:'G', name:'ソ',   step:2,  f:392.00},
+  ];
+  const byId = Object.fromEntries(NOTES.map(n => [n.id, n]));
+
+  /* ---- 保存（ベスト記録・設定）。使えない環境でも動くように ---- */
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  };
+  const cfg = Object.assign({notes:['C','D','E','F','G'], count:10, sound:true}, store.get('dmfs-cfg', {}));
+
+  /* ---- おと（iPad の消音スイッチ対策つき） ---- */
+  let ctx = null, unlocked = false;
+  function silentWav(){
+    const n = 800, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer);
+    const w = (o, s) => [...s].forEach((c,i) => buf[o+i] = c.charCodeAt(0));
+    w(0,'RIFF'); dv.setUint32(4, 36+n, true); w(8,'WAVEfmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+    dv.setUint32(24,8000,true); dv.setUint32(28,8000,true); dv.setUint16(32,1,true); dv.setUint16(34,8,true); w(36,'data'); dv.setUint32(40,n,true);
+    buf.fill(128, 44);
+    let bin = ''; buf.forEach(b => bin += String.fromCharCode(b));
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+  function audio(){
+    try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
+    try{
+      if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)();
+      if(ctx.state !== 'running') ctx.resume();
+    }catch(e){ ctx = null; }
+    if(!unlocked && ctx){
+      unlocked = true;
+      try{ const a = new Audio(silentWav()); a.setAttribute('playsinline',''); const p = a.play(); if(p) p.catch(() => {}); }catch(e){}
+    }
+    return ctx;
+  }
+  ['touchend','click','keydown'].forEach(ev => document.addEventListener(ev, () => audio(), {passive:true}));
+  function tone(f, at=0, dur=0.6, vol=0.22, type='triangle'){
+    const c = audio(); if(!c || !cfg.sound) return;
+    const t = c.currentTime + at;
+    [[1,vol,type],[2,vol*0.25,'sine']].forEach(([m,v,ty]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = ty; o.frequency.value = f*m;
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+0.05);
+    });
+  }
+  const boo = () => { tone(150,0,0.11,0.07,'square'); tone(150,0.15,0.13,0.07,'square'); };
+  const tick = () => tone(880,0,0.12,0.12,'sine');
+  const fanfare = () => [261.63,329.63,392,523.25].forEach((f,i) => tone(f, i*0.12, i===3?0.9:0.4));
+
+  /* ---- 五線と全音符 ---- */
+  const S = 16, BASE = 112, CLEF_FONT = '"Noto Music","Apple Symbols","Segoe UI Symbol",serif';
+  const CLEF = {x:14, y:140, fs:110};
+  function fitClef(){
+    /* 端末ごとにト音記号の字の大きさが違うので、実際の大きさを測って五線に合わせる */
+    try{
+      const gLine = BASE - S, top = gLine - 4.4*S, bottom = gLine + 2.6*S;
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = `100px ${CLEF_FONT}`;
+      const m = c.measureText('\u{1D11E}');
+      const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      if(!(h > 5)) return;
+      CLEF.fs = +(100 * (bottom - top) / h).toFixed(2);
+      CLEF.y = +(top + m.actualBoundingBoxAscent * CLEF.fs / 100).toFixed(2);
+      CLEF.x = +(16 + m.actualBoundingBoxLeft * CLEF.fs / 100).toFixed(2);
+      document.querySelectorAll('.staff .clef').forEach(t => {
+        t.setAttribute('x', CLEF.x); t.setAttribute('y', CLEF.y); t.setAttribute('font-size', CLEF.fs);
+      });
+    }catch(e){}
+  }
+  /* 全音符：横長のだ円に、ななめの白い穴（線が透けて見えるように evenodd でくり抜く） */
+  function wholeNote(cx, cy){
+    const rx = 13.2, ry = 8.2, a = 7.5, b = 4.1, deg = 78, th = deg * Math.PI/180;
+    const px = a*Math.cos(th), py = a*Math.sin(th);
+    const d = `M${cx-rx} ${cy}a${rx} ${ry} 0 1 0 ${2*rx} 0a${rx} ${ry} 0 1 0 ${-2*rx} 0Z`
+            + `M${(cx+px).toFixed(2)} ${(cy+py).toFixed(2)}A${a} ${b} ${deg} 1 0 ${(cx-px).toFixed(2)} ${(cy-py).toFixed(2)}`
+            + `A${a} ${b} ${deg} 1 0 ${(cx+px).toFixed(2)} ${(cy+py).toFixed(2)}Z`;
+    return `<path class="head" fill-rule="evenodd" d="${d}"/>`;
+  }
+  function staffSVG(id, opts={}){
+    const W = opts.wide ? 360 : 300, cx = opts.cx || (opts.wide ? 220 : 196);
+    let g = '';
+    for(let i=0;i<5;i++){ const y = BASE - i*S; g += `<line x1="8" x2="${W-8}" y1="${y}" y2="${y}"/>`; }
+    g += `<text class="clef" x="${CLEF.x}" y="${CLEF.y}" font-size="${CLEF.fs}">\u{1D11E}</text>`;
+    let n = '';
+    if(id){
+      const st = byId[id].step, cy = BASE - st * S / 2;
+      if(st <= -2) n += `<line x1="${cx-20}" x2="${cx+20}" y1="${BASE+S}" y2="${BASE+S}"/>`;
+      n += wholeNote(cx, cy);
+      if(opts.label) n += `<text class="name" x="${cx + 26}" y="${cy + 8}">${byId[id].name}</text>`;
+    }
+    return `<svg class="staff" viewBox="0 18 ${W} 124" role="img" aria-label="ごせんと おんぷ">${g}<g class="nt${opts.cls ? ' ' + opts.cls : ''}">${n}</g></svg>`;
+  }
+
+  /* ---- はじめの画面 ---- */
+  function chips(el, items, isOn, onTap){
+    el.innerHTML = '';
+    items.forEach(it => {
+      const b = document.createElement('button');
+      b.className = 'chip'; b.textContent = it.label;
+      b.setAttribute('aria-pressed', isOn(it.v) ? 'true' : 'false');
+      b.onclick = () => { onTap(it.v); renderHome(); };
+      el.appendChild(b);
+    });
+  }
+  const bestKey = () => `dmfs-best-${[...cfg.notes].sort().join('')}-${cfg.count}`;
+  function renderHome(){
+    chips($('noteChips'), NOTES.map(n => ({label:n.name, v:n.id})), v => cfg.notes.includes(v), v => {
+      if(cfg.notes.includes(v)){ if(cfg.notes.length > 2) cfg.notes = cfg.notes.filter(x => x !== v); }
+      else cfg.notes = NOTES.map(n => n.id).filter(x => x === v || cfg.notes.includes(x));
+    });
+    chips($('countChips'), [5,10,20].map(c => ({label:c + 'もん', v:c})), v => cfg.count === v, v => cfg.count = v);
+    chips($('soundChips'), [{label:'あり', v:true},{label:'なし', v:false}], v => cfg.sound === v, v => cfg.sound = v);
+    store.set('dmfs-cfg', cfg);
+    const best = store.get(bestKey(), null);
+    $('bestLine').innerHTML = best
+      ? `この せっていの ベスト：<b class="num">${best.avg.toFixed(1)} びょう</b>／1もん（${best.date}）`
+      : 'この せっていの ベストは まだ ありません';
+    $('preview').innerHTML = staffSVG(cfg.notes[Math.floor(cfg.notes.length/2)], {wide:true});
+    fitClef();
+  }
+
+  /* ---- ゲーム ---- */
+  let G = null, timer = 0, busy = false;
+  function show(id){ ['home','game','result'].forEach(s => $(s).hidden = s !== id); }
+
+  function makeQuestions(){
+    const q = []; let prev = null;
+    /* なるべく均等に、同じ音が続かないように */
+    let bag = [];
+    while(q.length < cfg.count){
+      if(!bag.length) bag = [...cfg.notes].sort(() => Math.random() - .5);
+      let i = bag.findIndex(x => x !== prev);
+      if(i < 0) i = 0;
+      const n = bag.splice(i,1)[0];
+      if(n === prev){ bag.push(n); bag = [...cfg.notes].sort(() => Math.random() - .5); continue; }
+      q.push(n); prev = n;
+    }
+    return q;
+  }
+
+  function startGame(){
+    G = {q: makeQuestions(), i:0, res:[], t0:0, misses:0, revealed:false};
+    show('game');
+    $('answers').innerHTML = NOTES.map((n,k) => `<button class="ans" data-id="${n.id}"><small>${k+1}</small>${n.name}</button>`).join('');
+    $('answers').querySelectorAll('.ans').forEach(b => b.onclick = () => answer(b.dataset.id));
+    renderDots();
+    $('staff').innerHTML = staffSVG(null);
+    fitClef();
+    $('clock').textContent = '0.0';
+    countdown(3);
+  }
+  function countdown(n){
+    busy = true;
+    const c = $('count'); c.hidden = false; c.textContent = n;
+    tick();
+    if(n > 1) setTimeout(() => G && countdown(n-1), 650);
+    else setTimeout(() => { if(!G) return; c.hidden = true; busy = false; showQ(); }, 650);
+  }
+  function renderDots(){
+    $('dots').innerHTML = G.q.map((_,k) => {
+      const r = G.res[k];
+      const cls = k === G.i && !r ? 'now' : r ? (r.misses || r.revealed ? 'redo' : 'ok') : '';
+      return `<i class="${cls}"></i>`;
+    }).join('');
+  }
+  function showQ(){
+    G.misses = 0; G.revealed = false;
+    $('staff').innerHTML = staffSVG(G.q[G.i], {cls:'pop'});
+    fitClef();
+    $('answers').querySelectorAll('.ans').forEach(b => b.className = 'ans');
+    renderDots();
+    G.t0 = performance.now();
+    cancelAnimationFrame(timer);
+    const run = () => { $('clock').textContent = ((performance.now() - G.t0)/1000).toFixed(1); timer = requestAnimationFrame(run); };
+    run();
+  }
+  function toast(text, kind){
+    const t = $('toast'); t.className = 'toast ' + kind; t.textContent = text;
+    void t.offsetWidth; t.classList.add('show');
+  }
+  function answer(id){
+    if(!G || busy) return;
+    const right = G.q[G.i], btn = $('answers').querySelector(`[data-id="${id}"]`);
+    if(id !== right){
+      G.misses++;
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      boo(); toast('もういちど！', 'miss');
+      return;
+    }
+    busy = true;
+    cancelAnimationFrame(timer);
+    const sec = (performance.now() - G.t0)/1000;
+    $('clock').textContent = sec.toFixed(1);
+    G.res[G.i] = {id:right, sec, misses:G.misses, revealed:G.revealed};
+    btn.classList.add('right');
+    $('staff').innerHTML = staffSVG(right, {cls:'good', label:true});
+    fitClef();
+    tone(byId[right].f, 0, 0.8);
+    const first = !G.misses && !G.revealed;
+    toast(!first ? 'せいかい' : sec < 1.5 ? 'はやい！' : sec < 3 ? 'せいかい！' : 'せいかい', 'ok');
+    renderDots();
+    setTimeout(() => {
+      if(!G) return;
+      busy = false;
+      G.i++;
+      if(G.i >= G.q.length) finish(); else showQ();
+    }, 850);
+  }
+  function reveal(){
+    if(!G || busy || G.revealed) return;
+    G.revealed = true;
+    const id = G.q[G.i];
+    $('answers').querySelector(`[data-id="${id}"]`).classList.add('reveal');
+    $('staff').innerHTML = staffSVG(id, {label:true});
+    fitClef();
+  }
+
+  /* ---- けっか ---- */
+  function finish(){
+    cancelAnimationFrame(timer);
+    const res = G.res, n = res.length;
+    const total = res.reduce((s,r) => s + r.sec, 0), avg = total / n;
+    const firstOk = res.filter(r => !r.misses && !r.revealed).length;
+    const today = new Date(); const date = `${today.getMonth()+1}/${today.getDate()}`;
+    const prev = store.get(bestKey(), null);
+    const isBest = firstOk === n && (!prev || avg < prev.avg);
+    if(isBest) store.set(bestKey(), {avg, date});
+
+    $('avg').textContent = avg.toFixed(1);
+    $('praise').textContent = isBest && prev ? 'ベスト こうしん！' : firstOk === n ? (avg < 1.5 ? 'はやわざ めいじん！' : 'ぜんぶ いっぱつ せいかい！') : firstOk >= n*0.7 ? 'よく よめたね！' : 'れんしゅうで もっと はやくなるよ';
+    $('facts').innerHTML = `
+      <dt>いっぱつ せいかい</dt><dd class="num">${firstOk} ／ ${n} もん</dd>
+      <dt>ぜんぶで</dt><dd class="num">${total.toFixed(1)} びょう</dd>
+      <dt>いちばん はやい</dt><dd class="num">${Math.min(...res.map(r => r.sec)).toFixed(1)} びょう</dd>
+      <dt>ベスト</dt><dd class="num">${isBest ? `<span class="newbest">${avg.toFixed(1)} びょう（きょう）</span>` : prev ? `${prev.avg.toFixed(1)} びょう（${prev.date}）` : 'ぜんぶ いっぱつ せいかいで きろく'}</dd>`;
+
+    const per = NOTES.filter(nn => cfg.notes.includes(nn.id)).map(nn => {
+      const rs = res.filter(r => r.id === nn.id);
+      return {nn, cnt:rs.length, avg: rs.length ? rs.reduce((s,r) => s + r.sec, 0)/rs.length : null, miss: rs.reduce((s,r) => s + r.misses + (r.revealed?1:0), 0)};
+    }).filter(p => p.cnt);
+    const max = Math.max(...per.map(p => p.avg), 1);
+    const slow = per.length > 1 ? per.reduce((a,b) => (b.avg + b.miss) > (a.avg + a.miss) ? b : a) : null;
+    $('rows').innerHTML = per.map(p => `
+      <div class="row${slow && p === slow && (p.avg > avg * 1.15 || p.miss) ? ' slow' : ''}">
+        <span class="nm">${p.nn.name}</span>
+        <span class="track"><span class="fill" style="display:block;width:${Math.max(6, p.avg/max*100).toFixed(0)}%"></span></span>
+        <span class="s num">${p.avg.toFixed(1)}秒${p.miss ? `<br><span class="x">まちがい ${p.miss}</span>` : ''}</span>
+      </div>`).join('');
+    show('result');
+    fanfare();
+    G = null;
+  }
+
+  function goHome(){ cancelAnimationFrame(timer); G = null; busy = false; show('home'); renderHome(); }
+
+  $('goBtn').onclick = startGame;
+  $('againBtn').onclick = startGame;
+  $('homeBtn').onclick = goHome;
+  $('quitBtn').onclick = goHome;
+  $('revealBtn').onclick = reveal;
+  document.addEventListener('keydown', e => {
+    if(e.repeat) return;
+    const k = e.key.toLowerCase();
+    if(!$('game').hidden){
+      const map = {'1':'C','2':'D','3':'E','4':'F','5':'G','c':'C','d':'D','e':'E','f':'F','g':'G'};
+      if(map[k]){ e.preventDefault(); answer(map[k]); }
+      else if(k === 'escape') goHome();
+      else if(k === 'h') reveal();
+    } else if(k === ' ' || k === 'enter'){
+      if(document.activeElement && document.activeElement.tagName === 'BUTTON' && k === 'enter') return;
+      e.preventDefault(); startGame();
+    }
+  });
+
+  renderHome();
+  if(document.fonts && document.fonts.load){
+    document.fonts.load('100px "Noto Music"', '\u{1D11E}').then(fitClef, fitClef);
+    document.fonts.ready.then(fitClef);
+  }
+})();
+</script>

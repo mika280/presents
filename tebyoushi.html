@@ -175,8 +175,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
           </div>
           <p class="small">マイクの ときは、メトロノームの おとを マイクが ひろってしまうので、はじめの 4つだけ なります。とちゅうは ボールを みて たたきます。</p></div>
         <div class="row"><span>マイクの かんど</span>
-          <label class="sens">にぶい<input type="range" id="sens" min="1" max="5" step="1" value="3" aria-label="マイクの かんど">びんかん</label>
-          <p class="small">ピアノや こえで かってに はんのう する ときは「にぶい」へ。パンしても きこえない ときは「びんかん」へ。上の みどりの バーが マイクの きこえかたです。</p></div>
+          <label class="sens">にぶい<input type="range" id="sens" min="1" max="5" step="1" value="4" aria-label="マイクの かんど">びんかん</label>
+          <p class="small">「タイミング あわせ」で 子どもが パン を 4かい すると、その子の パンに あわせて じどうで きまります。こえの「たーん」「うーん」には はんのう しにくく してあります。それでも かってに はんのう する ときは「にぶい」へ、パンしても きこえない ときは「びんかん」へ。上の みどりの バーが マイクの きこえかたです。</p></div>
         <div class="row"><span>タイミング あわせ</span>
           <p class="small" id="offNote"></p>
           <button type="button" class="plainbtn" id="calibOpen">タイミングを あわせる</button></div>
@@ -271,7 +271,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 
   /* ───── せってい（その端末に のこす） ───── */
   const KEY = 'tebyoushi-v1';
-  const CFG = {mode:'tap', bpm:72, metro:'count', sens:3, off:{tap:null, mic:null}};
+  const CFG = {mode:'tap', bpm:72, metro:'count', sens:4, off:{tap:null, mic:null}};
   let best = {1:0, 2:0, 3:0};
   try{ const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if(v.CFG) Object.assign(CFG, v.CFG, {off:Object.assign({tap:null, mic:null}, v.CFG.off || {})}); if(v.best) best = Object.assign(best, v.best); }catch(e){}
   const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({CFG, best})); }catch(e){} };
@@ -362,32 +362,62 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   }
 
   /* ───── マイクで パンを みつける ───── */
-  const WORKLET = `
-    class OnsetProc extends AudioWorkletProcessor{
-      constructor(){ super(); this.th = 0.13; this.bg = 0.002; this.hold = 0; this.peak = 0; this.n = 0;
-        this.port.onmessage = e => { if(e.data && e.data.th) this.th = e.data.th; }; }
-      process(inputs){
-        const ch = inputs[0] && inputs[0][0]; if(!ch) return true;
+  /* ちいさい パンでも ひろえるように：音の「つよさ」ではなく「急に たちあがったか」で みる。
+     ・はやい エンベロープ（0.8ms で あがり 12ms で さがる）が、まわりの しずかさ（bg）の k倍 ＆ 下限(floor) を こえる
+     ・12ms まえ より 3倍 以上 に いっきに あがった
+     ・そのあと 40ms ようすを みて、さいしょの 8ms が いちばん 大きいか、いったん へこめば パン（こえだけ だと だんだん 大きくなるので はじく。パンしながら「たん」と いっても へこみで わかる）
+     ・パンと きめたら、たちあがりの 時刻を しらせる（しらせは 40ms おくれるが、時刻は ずれない）。110ms は つぎを ひろわない */
+  function onsetCore(sr, post){
+    const aF = 1 - Math.exp(-1/(sr*0.0008)), rF = 1 - Math.exp(-1/(sr*0.012)), rD = 1 - Math.exp(-1/(sr*0.003)), aB = 1 - Math.exp(-1/(sr*1.5));
+    const DEC = Math.max(1, Math.round(sr/2000)), HL = 40, LAG = Math.round(0.012*sr/DEC);
+    const EARLY = Math.floor(sr*0.008), MID = Math.floor(sr*0.024), LOOK = Math.floor(sr*0.04), HOLD = Math.floor(sr*0.11);
+    const hist = new Float32Array(HL);
+    let hi = 0, dc = 0, env = 0, ed = 0, bg = 0.002, lvl = 0, nl = 0, floor = 0.016, k = 5;
+    let st = 0, cnt = 0, pkE = 0, pkL = 0, mid = 0, pkS = 0, hitT = 0, ok = false;            /* st 0:まち 1:ようすみ 2:やすみ */
+    return {
+      set(f, kk){ floor = f; k = kk; },
+      run(ch, tBase){
         for(let i = 0; i < ch.length; i++){
           const a = Math.abs(ch[i]);
-          if(a > this.peak) this.peak = a;
-          const bg = this.bg; this.bg = bg*0.9993 + a*0.0007;
-          if(this.hold > 0){ this.hold--; continue; }
-          if(a > this.th && a > bg*7){ this.port.postMessage({t: currentTime + i/sampleRate, a}); this.hold = Math.floor(sampleRate*0.11); }
+          env += (a > env ? aF : rF) * (a - env);
+          ed += (a > ed ? aF : rD) * (a - ed);                    /* へこみを みる用（さがるのが はやい） */
+          if(env > lvl) lvl = env;
+          if(++dc >= DEC){ dc = 0; hist[hi] = env; hi = (hi + 1) % HL; }
+          if(st === 1){
+            cnt++; if(env > pkS) pkS = env;
+            if(cnt <= EARLY){ if(ed > pkE) pkE = ed; } else { if(ed > pkL) pkL = ed; if(cnt <= MID && ed < mid) mid = ed; }
+            if(cnt >= LOOK){
+              if(pkL <= pkE*1.15 || mid < pkE*0.6){ post({t: hitT, a: pkS}); st = 2; ok = true; }
+              else { st = 2; ok = false; cnt = HOLD - Math.floor(sr*0.03); }       /* こえ など：すこし まって もどる */
+            }
+            continue;
+          }
+          if(st === 2){ cnt++; if(cnt >= HOLD){ st = 0; if(ok) post({pk: pkS}); } continue; }
+          bg += aB * (Math.min(env, bg*3) - bg);
+          const prev = hist[(hi - 1 - LAG + HL*2) % HL];
+          if(env > floor && env > bg*k && env > prev*3){ hitT = tBase + i/sr; st = 1; cnt = 0; pkE = ed; pkS = env; pkL = 0; mid = 9; }
         }
-        this.n += ch.length;
-        if(this.n > sampleRate*0.05){ this.port.postMessage({lvl: this.peak}); this.peak = 0; this.n = 0; }
-        return true;
+        nl += ch.length; if(nl > sr*0.05){ post({lvl}); lvl = 0; nl = 0; }
       }
+    };
+  }
+  const WORKLET = onsetCore.toString() + `
+    class OnsetProc extends AudioWorkletProcessor{
+      constructor(){ super(); this.c = onsetCore(sampleRate, m => this.port.postMessage(m));
+        this.port.onmessage = e => { if(e.data && e.data.floor) this.c.set(e.data.floor, e.data.k); }; }
+      process(inputs){ const ch = inputs[0] && inputs[0][0]; if(ch) this.c.run(ch, currentTime); return true; }
     }
     registerProcessor('onset-proc', OnsetProc);`;
-  const SENS_TH = [0.32, 0.21, 0.13, 0.08, 0.045];
-  let det = null, micStream = null, micSrc = null;
+  /* かんど 1〜5：[下限, まわりの何倍]。数字が大きいほど ちいさい パンも ひろう */
+  const SENS = [[0.06, 8], [0.03, 6], [0.016, 5], [0.009, 4], [0.005, 3]];
+  const SENS_MAX = [0.003, 3];
+  let det = null, micStream = null, micSrc = null, pkSink = null;
+  const applySens = () => { if(det) det.setP(...SENS[CFG.sens-1]); };
   async function makeDetector(){
     const c = audio();
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1000; hp.Q.value = 0.7;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700; hp.Q.value = 0.7;
     const sink = c.createGain(); sink.gain.value = 0; sink.connect(c.destination);
-    const onMsg = d => { if(d.lvl != null) showLevel(d.lvl); if(d.t != null) onHit(d.t, 'mic', d.a); };
+    const onMsg = d => { if(d.lvl != null) showLevel(d.lvl); if(d.t != null) onHit(d.t, 'mic', d.a); if(d.pk != null && pkSink) pkSink(d.pk); };
     try{
       if(!c.audioWorklet || !window.AudioWorkletNode) throw 0;
       const url = URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
@@ -395,23 +425,16 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
       const node = new AudioWorkletNode(c, 'onset-proc', {numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1]});
       node.port.onmessage = e => onMsg(e.data);
       hp.connect(node); node.connect(sink);
-      return {input:hp, setTh: th => node.port.postMessage({th})};
+      return {input:hp, setP: (floor, k) => node.port.postMessage({floor, k})};
     }catch(e){
       /* ふるい ブラウザ：ScriptProcessor で おなじ しくみ */
-      const sp = c.createScriptProcessor(1024, 1, 1), st = {th:0.13, bg:0.002, hold:0, peak:0, n:0};
+      const sp = c.createScriptProcessor(1024, 1, 1), core = onsetCore(c.sampleRate, onMsg);
       sp.onaudioprocess = ev => {
-        const ch = ev.inputBuffer.getChannelData(0), sr = c.sampleRate;
-        const t0 = (ev.playbackTime || c.currentTime) - ch.length/sr;
-        for(let i = 0; i < ch.length; i++){
-          const a = Math.abs(ch[i]); if(a > st.peak) st.peak = a;
-          const bg = st.bg; st.bg = bg*0.9993 + a*0.0007;
-          if(st.hold > 0){ st.hold--; continue; }
-          if(a > st.th && a > bg*7){ onMsg({t: t0 + i/sr, a}); st.hold = Math.floor(sr*0.11); }
-        }
-        st.n += ch.length; if(st.n > sr*0.05){ onMsg({lvl: st.peak}); st.peak = 0; st.n = 0; }
+        const ch = ev.inputBuffer.getChannelData(0);
+        core.run(ch, (ev.playbackTime || c.currentTime) - ch.length/c.sampleRate);
       };
       hp.connect(sp); sp.connect(sink);
-      return {input:hp, setTh: th => { st.th = th; }};
+      return {input:hp, setP: (f, k) => core.set(f, k)};
     }
   }
   async function enableMic(){
@@ -424,7 +447,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     }catch(e){ micOn = false; setSession(); throw e; }
     const c = audio();
     if(!det) det = await makeDetector();
-    det.setTh(SENS_TH[CFG.sens-1]);
+    applySens();
     micStream = stream; micSrc = c.createMediaStreamSource(stream); micSrc.connect(det.input);
     return true;
   }
@@ -436,7 +459,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   let lvlT = 0;
   function showLevel(l){
     const now = performance.now(); if(now - lvlT < 40) return; lvlT = now;
-    $('meterBar').style.width = Math.min(100, Math.sqrt(l)*130) + '%';
+    $('meterBar').style.width = Math.min(100, Math.sqrt(l)*190) + '%';
   }
   function flashMeter(){ const m = $('meter'); m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 150); }
 
@@ -657,7 +680,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   function openCalib(){
     const mic = CFG.mode === 'mic';
     $('calText').textContent = mic
-      ? 'しずかにして まっててね。iPad から でる パン・パン を マイクで きいて、おくれを はかります（8かい なります）。'
+      ? '① しずかにして まっててね。iPad から でる パン・パン を マイクで きいて、おくれを はかります（8かい）。② そのあと 子どもが てで パン を 4かい して、かんどを きめます。'
       : 'ピッ に あわせて がめんを タップしてね（8かい なります。3かいめ から はかります）。';
     $('calBeat').innerHTML = '<i></i>'.repeat(8);
     $('calStart').disabled = false; $('calStart').textContent = 'はじめる';
@@ -695,10 +718,33 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
       dts.sort((a,b) => a-b);
       const med = dts[Math.floor(dts.length/2)];
       CFG.off[src] = Math.round(med*1000)/1000; save(); drawOffNote();
-      $('calText').textContent = `あわせました（${src === 'mic' ? 'マイク' : 'タップ'}の おくれ ${Math.round(med*1000)} ミリびょう）。「とじる」で もどってね。`;
+      if(src === 'mic'){ sizeStep(Math.round(med*1000)); return; }
+      $('calText').textContent = `あわせました（タップの おくれ ${Math.round(med*1000)} ミリびょう）。「とじる」で もどってね。`;
     };
     requestAnimationFrame(tick);
   }
+  /* マイクの つぎ：子どもの ちいさめの パンを 4かい きいて、かんどを きめる */
+  function sizeStep(ms){
+    const N = 4, pks = [];
+    $('calText').textContent = `おくれ ${ms} ミリびょう。つぎは 子どもが てで パン を ${N}かい（いつもの ちいさめの パンで OK）。`;
+    $('calBeat').innerHTML = '<i></i>'.repeat(N);
+    const dots = [...$('calBeat').children];
+    $('calStart').disabled = true; S.phase = 'calibsize'; det.setP(...SENS_MAX);
+    let done = false;
+    const finish = () => {
+      if(done) return; done = true; pkSink = null; clearTimeout(to); S.phase = 'idle';
+      $('calStart').disabled = false; $('calStart').textContent = 'もういちど';
+      if(pks.length < 2){ applySens(); $('calText').textContent = `おくれは あわせました（${ms} ミリびょう）。パンが きこえなかったので、かんどは そのままです。「とじる」で もどってね。`; return; }
+      pks.sort((a,b) => a-b);
+      const want = pks[0]*0.45;                                 /* いちばん ちいさい パン の はんぶん弱 まで ひろう */
+      let lv = SENS.findIndex(x => x[0] <= want); if(lv < 0) lv = SENS.length - 1;
+      CFG.sens = lv + 1; save(); drawSeg(); applySens();
+      $('calText').textContent = `あわせました（おくれ ${ms} ミリびょう・マイクの かんど ${CFG.sens}）。「とじる」で もどってね。`;
+    };
+    pkSink = v => { if(done || pks.length >= N) return; dots[pks.length].classList.add('got'); pks.push(v); if(pks.length >= N) setTimeout(finish, 250); };
+    const to = setTimeout(finish, 12000);
+  }
+  window.__sizeStep = sizeStep;
   function drawOffNote(){
     const f = v => v == null ? 'まだ（じどう）' : `${Math.round(v*1000)} ミリびょう`;
     $('offNote').textContent = `いまの ずれ なおし：マイク ${f(CFG.off.mic)}／タップ ${f(CFG.off.tap)}。マイクに かえた ときは いちど あわせると せいかくに なります。`;
@@ -737,10 +783,10 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   $('modeTap').addEventListener('click', () => { CFG.mode = 'tap'; save(); disableMic(); drawModeBtns(); $('modeNote').classList.remove('warn'); $('modeNote').textContent = 'がめんの どこでも タップで パン！'; });
   $('bpmSeg').addEventListener('click', e => { const b = e.target.closest('[data-bpm]'); if(!b) return; CFG.bpm = +b.dataset.bpm; save(); drawSeg(); });
   $('metroSeg').addEventListener('click', e => { const b = e.target.closest('[data-metro]'); if(!b) return; CFG.metro = b.dataset.metro; save(); drawSeg(); });
-  $('sens').addEventListener('input', () => { CFG.sens = +$('sens').value; save(); if(det) det.setTh(SENS_TH[CFG.sens-1]); });
+  $('sens').addEventListener('input', () => { CFG.sens = +$('sens').value; save(); applySens(); });
   $('calibOpen').addEventListener('click', openCalib);
   $('calStart').addEventListener('click', runCalib);
-  $('calClose').addEventListener('click', () => { if(S.phase === 'calib') return; $('calib').hidden = true; });
+  $('calClose').addEventListener('click', () => { if(S.phase === 'calib') return; if(S.phase === 'calibsize'){ pkSink = null; S.phase = 'idle'; applySens(); } $('calib').hidden = true; });
 
   /* ───── ゲームの ボタン ───── */
   $('toHome').addEventListener('click', goHome);
@@ -770,11 +816,13 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   window.__tb = {
     S, CFG, judge, now: heardNow, hit: (t, src='tap') => onHit(t, src),
     log: [],
-    async synth(rel){                                         /* マイクの かわりに ざらざら音を ながして、みつけた 時刻を くらべる */
-      const c = audio(); if(!det) det = await makeDetector(); det.setTh(SENS_TH[CFG.sens-1]);
+    async synth(rel, amp=0.7, kind='clap'){                                         /* マイクの かわりに ざらざら音を ながして、みつけた 時刻を くらべる */
+      const c = audio(); if(!det) det = await makeDetector(); applySens();
       const sr = c.sampleRate, len = Math.ceil((Math.max(...rel) + 0.5)*sr), buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0);
       for(let i=0;i<len;i++) d[i] = (Math.random()*2-1)*0.004;
-      rel.forEach(r => { const s0 = Math.floor(r*sr); for(let i=0;i<sr*0.05;i++) d[s0+i] += (Math.random()*2-1)*0.7*Math.exp(-i/(sr*0.008)); });
+      rel.forEach(r => { const s0 = Math.floor(r*sr);
+        if(kind !== 'voice') for(let i=0;i<sr*0.05;i++) d[s0+i] += (Math.random()*2-1)*amp*Math.exp(-i/(sr*0.008));
+        if(kind !== 'clap') for(let i=0;i<sr*0.3;i++){ const e = Math.min(1, i/(sr*0.04)); d[s0+i] += (kind === 'both' ? 0.3 : amp)*e*(Math.sin(i*2*Math.PI*900/sr) + 0.5*Math.sin(i*2*Math.PI*1800/sr) + (Math.random()*2-1)*0.2); } });
       const src = c.createBufferSource(); src.buffer = buf; src.connect(det.input);
       const start = c.currentTime + 0.2; src.start(start);
       const got = []; const old = S.phase; S.phase = 'calib'; S.calib = {hits: got, src:'mic'};

@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>おとの かいだん</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* 年少さん向け「たかい・ひくい」「あがる・さがる」の教材（iPad 横向き向け）
+   ① さわって のぼろう：右上がりの階段をタップ・なぞる
+   ② ピアノに へんしん：階段が平らになって鍵盤になる（上＝右 の橋わたし）
+   ③ きいて あてよう：たかい？ひくい？／あがる？さがる？ 答えのあと、聞いた音の動きを階段で見せる
+   ④ こえで あそぼう：声の高さで気球が上下（指でなぞっても遊べる）
+   姉妹アプリ（なぞりがき・よみあてっこ）と同じ、明るい1テーマに固定 */
+:root{
+  --bg:#E9EEF6; --ink:#1D2940; --sub:#5A6884; --card:#FFFFFF; --line:#C2CCDC; --soft:#F3F6FB;
+  --accent:#F0A202; --accent-ink:#5A3A00; --accent-soft:#FFF1CF;
+  --go:#17946A; --go-soft:#DDF4EA; --miss:#E5484D; --miss-soft:#FDE4E4;
+  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+svg text{font-family:var(--font)}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+
+.screen{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar{display:flex;align-items:center;gap:12px;min-width:0}
+.sp{flex:1}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:clamp(22px,3vw,32px);letter-spacing:.02em;white-space:nowrap}
+.brand .dot{width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.homebtn{display:flex;align-items:center;gap:6px;flex:none;padding:10px 16px;border-radius:16px;background:var(--card);font-weight:900;font-size:16px;transition:transform .1s}
+.homebtn:active{transform:scale(.96)}
+.homebtn svg{width:24px;height:24px}
+.ttl{font-weight:900;font-size:clamp(20px,2.6vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{position:relative;background:var(--card);border-radius:26px;overflow:hidden;min-height:0}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.btns{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;min-height:64px}
+.big{display:flex;align-items:center;gap:10px;padding:10px 26px;min-height:64px;border-radius:999px;background:var(--card);font-weight:900;font-size:clamp(18px,2.2vw,24px);
+  box-shadow:0 3px 0 rgba(29,41,64,.14);transition:transform .1s}
+.big:active{transform:translateY(2px) scale(.98)}
+.big.primary{background:var(--accent);color:var(--accent-ink)}
+.ic{width:44px;height:44px;flex:none;overflow:visible}
+.nomoji .w,.nomoji .mj{display:none!important}
+
+/* ===== ホーム ===== */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;min-height:0}
+.card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:4px;padding:16px 16px 18px;border-radius:28px;background:var(--card);
+  box-shadow:0 4px 0 rgba(29,41,64,.10);transition:transform .12s;min-height:0;text-align:center}
+.card:active{transform:scale(.98)}
+.card .art{width:100%;height:100%;max-height:200px;min-height:0}
+.card b{font-size:clamp(22px,2.8vw,32px);font-weight:900}
+.card small{font-size:clamp(13px,1.5vw,16px);color:var(--sub);font-weight:700}
+.card .num{position:absolute;top:14px;left:16px;width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:900;font-size:22px}
+.foot{text-align:center;color:var(--sub);font-weight:700;font-size:14px}
+.credit{margin:2px 0 0;color:var(--sub);font-size:11px;line-height:1.6;font-weight:500}
+.gear{display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:16px;background:var(--card);font-weight:900;font-size:15px;color:var(--sub)}
+
+/* ===== ② スライダー ===== */
+.morph{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+.morph label{font-weight:900;font-size:18px}
+.morph input[type=range]{width:min(360px,40vw);height:44px;accent-color:var(--accent)}
+
+/* ===== ③ クイズ ===== */
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{padding:8px 16px;border-radius:999px;font-weight:900;font-size:16px;color:var(--sub);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 2px 0 rgba(29,41,64,.12)}
+.bar .seg{background:var(--card)}
+.bar .seg button[aria-pressed="true"]{background:var(--accent-soft);box-shadow:none}
+.stars{display:flex;gap:4px}
+.stars span{width:34px;height:34px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:20px;color:var(--line);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.stars span.on{color:var(--accent);transform:scale(1.15)}
+.quiz{display:grid;grid-template-rows:minmax(84px,1fr) minmax(0,2.3fr) minmax(84px,1fr);gap:12px;min-height:0}
+.ans{display:flex;align-items:center;justify-content:center;gap:18px;border-radius:26px;background:var(--card);box-shadow:0 4px 0 rgba(29,41,64,.12);
+  font-weight:900;transition:transform .1s,background .2s,box-shadow .2s;min-height:0;position:relative}
+.ans:active{transform:translateY(2px)}
+.ans .ic{width:min(84px,11vh);height:min(84px,11vh)}
+.ans .arw{font-size:min(48px,7vh);line-height:1;color:var(--sub)}
+.ans .w{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.ans .w b{font-size:min(40px,6vh)}
+.ans .w small{font-size:min(18px,2.6vh);color:var(--sub);font-weight:700}
+.ans.up{background:linear-gradient(#E3F2FF,#F5FAFF)}
+.ans.dn{background:linear-gradient(#F5FAEC,#E6F2D5)}
+.quiz.wait .ans{opacity:.45;pointer-events:none}
+.ans.ok{box-shadow:0 0 0 6px var(--go),0 4px 0 rgba(29,41,64,.12)}
+.ans.ng{animation:shake .4s}
+.ans.right{box-shadow:0 0 0 6px var(--accent),0 4px 0 rgba(29,41,64,.12);animation:glow 1s ease-in-out 2}
+.ans .mark{position:absolute;right:24px;font-size:min(56px,8vh);line-height:1}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes glow{50%{transform:scale(1.03)}}
+.playbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2}
+.playbtn .circle{position:relative;width:min(132px,18vh);height:min(132px,18vh);border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;
+  box-shadow:0 5px 0 rgba(90,58,0,.25);transition:transform .1s}
+.playbtn:active .circle{transform:scale(.95)}
+.playbtn .circle svg{width:44%;height:44%}
+.playbtn .circle::before,.playbtn .circle::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--accent);opacity:0}
+.playbtn.playing .circle::before{animation:ring 1s ease-out infinite}
+.playbtn.playing .circle::after{animation:ring 1s ease-out .5s infinite}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.6);opacity:0}}
+.playbtn .lbl{font-weight:900;font-size:min(24px,3.4vh);background:rgba(255,255,255,.85);padding:2px 14px;border-radius:999px}
+.after{position:absolute;inset:0;z-index:2;pointer-events:none}
+.after button{pointer-events:auto;position:absolute}
+#againBtn{left:14px;top:14px}
+#nextBtn{right:14px;bottom:14px}
+.after .big{min-height:56px;padding:8px 22px}
+.msg{position:absolute;top:16px;left:50%;transform:translateX(-50%);font-weight:900;font-size:min(26px,3.8vh);background:rgba(255,255,255,.9);padding:4px 18px;border-radius:999px;white-space:nowrap;z-index:2}
+.msg.ok{color:var(--go)} .msg.ng{color:var(--accent-ink)}
+.celebrate{position:absolute;inset:0;z-index:10;background:rgba(233,238,246,.92);display:grid;place-items:center;align-content:center;gap:10px;text-align:center}
+.celebrate .hm{font-size:min(180px,28vh);line-height:1;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.celebrate b{font-size:min(40px,6vh);font-weight:900}
+.celebrate small{font-size:18px;color:var(--sub);font-weight:700}
+@keyframes pop{from{transform:scale(.2) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+.lvrow{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;min-height:52px}
+.lvrow>span{font-weight:900;color:var(--sub)}
+
+/* ===== ④ こえ ===== */
+.vmsg{font-weight:700;color:var(--sub);font-size:16px;max-width:520px}
+
+/* ===== SVG の動き ===== */
+.bnc{transform-box:fill-box;transform-origin:center}
+.bnc.on{animation:bnc .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bnc{0%{transform:scale(1)}30%{transform:translateY(-14px) scale(1.35)}100%{transform:scale(1)}}
+.bub{transition:opacity .5s}
+.bub.out{opacity:0}
+.flash{transition:opacity .35s}
+
+/* ===== せってい ===== */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(29,41,64,.35);display:grid;place-items:center;padding:20px}
+.sheet{background:var(--card);border-radius:28px;padding:22px 26px;width:min(720px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
+.sheet h2{margin:0;font-size:24px;font-weight:900}
+.sheet .row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:12px}
+.sheet .row>span{font-weight:900}
+.sheet .note{margin:0;color:var(--sub);font-size:14px;font-weight:700;line-height:1.6}
+.sheet .big{justify-self:center}
+@media (max-width:640px){.sheet .row{grid-template-columns:1fr}}
+@media (orientation:portrait){.cards{grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr))}.card .art{max-height:120px}}
+</style>
+</head>
+<body>
+
+<!-- ============ ホーム ============ -->
+<div id="home" class="screen">
+  <div class="bar">
+    <div class="brand"><span class="dot"></span>おとの かいだん</div>
+    <span class="sp"></span>
+    <button class="gear" id="gearBtn" aria-label="せってい">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      せってい
+    </button>
+  </div>
+  <div class="cards">
+    <button class="card" data-go="m1">
+      <span class="num">1</span>
+      <svg class="art" viewBox="0 0 240 140" aria-hidden="true">
+        <g id="artStairs"></g>
+      </svg>
+      <b>さわって のぼろう</b>
+      <small>かいだんを タップ・なぞると おとが なるよ</small>
+    </button>
+    <button class="card" data-go="m2">
+      <span class="num">2</span>
+      <svg class="art" viewBox="0 0 240 140" aria-hidden="true"><g id="artMorph"></g></svg>
+      <b>ピアノに へんしん</b>
+      <small>かいだんが ねころんで ピアノに なるよ</small>
+    </button>
+    <button class="card" data-go="m3">
+      <span class="num">3</span>
+      <svg class="art" viewBox="0 0 240 140" aria-hidden="true">
+        <g transform="translate(70,38) scale(.5)" data-icon="hi"></g>
+        <g transform="translate(70,104) scale(.5)" data-icon="lo"></g>
+        <text x="120" y="76" font-size="54" text-anchor="middle" dominant-baseline="central" class="emo">👂</text>
+        <text x="182" y="40" font-size="40" text-anchor="middle" dominant-baseline="central" fill="#1D2940" font-weight="900">？</text>
+      </svg>
+      <b>きいて あてよう</b>
+      <small>たかい？ ひくい？ あがる？ さがる？</small>
+    </button>
+    <button class="card" data-go="m4">
+      <span class="num">4</span>
+      <svg class="art" viewBox="0 0 240 140" aria-hidden="true">
+        <text x="80" y="80" font-size="58" text-anchor="middle" dominant-baseline="central" class="emo">🎤</text>
+        <path d="M118 96 Q140 40 162 70" fill="none" stroke="#F0A202" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10"/>
+        <g transform="translate(176,52) scale(.62)" data-icon="kikyu"></g>
+      </svg>
+      <b>こえで あそぼう</b>
+      <small>こえの たかさで ききゅうが うごくよ</small>
+    </button>
+  </div>
+  <div class="foot">ねんしょうさん むけ ・ 「たかい・ひくい」「あがる・さがる」の じゅんび
+    <p class="credit">このアプリは 石川美華（@mika_ishikawa_piano）が作りました。レッスンで自由に使ってください。<br>再配布・販売はご遠慮ください。　© 2026 石川美華</p></div>
+</div>
+
+<!-- ============ ① さわって のぼろう ============ -->
+<div id="m1" class="screen" hidden>
+  <div class="bar">
+    <button class="homebtn" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+    <div class="ttl">① さわって のぼろう</div>
+  </div>
+  <div class="stage"><svg id="svg1" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="btns">
+    <button class="big" id="m1down"><span class="arw">↙</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="lo"></svg><span class="w">さがる</span></button>
+    <button class="big primary" id="m1up"><span class="w">あがる</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="hi"></svg><span class="arw">↗</span></button>
+  </div>
+</div>
+
+<!-- ============ ② ピアノに へんしん ============ -->
+<div id="m2" class="screen" hidden>
+  <div class="bar">
+    <button class="homebtn" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+    <div class="ttl">② ピアノに へんしん</div>
+  </div>
+  <div class="stage"><svg id="svg2" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="btns">
+    <div class="morph">
+      <label for="morphRange">かいだん</label>
+      <input id="morphRange" type="range" min="0" max="100" value="0">
+      <label for="morphRange">ピアノ</label>
+    </div>
+    <button class="big primary" id="morphBtn">へんしん！</button>
+    <button class="big" id="m2play">♪ ならす</button>
+  </div>
+</div>
+
+<!-- ============ ③ きいて あてよう ============ -->
+<div id="m3" class="screen" hidden>
+  <div class="bar">
+    <button class="homebtn" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+    <div class="ttl">③ きいて あてよう</div>
+    <div class="seg" id="qType">
+      <button data-type="reg" aria-pressed="false">たかい？ ひくい？</button>
+      <button data-type="dir" aria-pressed="true">あがる？ さがる？</button>
+    </div>
+    <span class="sp"></span>
+    <div class="stars" id="stars"></div>
+  </div>
+  <div class="quiz wait" id="quiz">
+    <button class="ans up" data-a="hi">
+      <svg class="ic" viewBox="-50 -50 100 100" data-icon="hi"></svg>
+      <span class="arw">⬆</span>
+      <span class="w"><b data-q="hi"></b><small data-qs="hi"></small></span>
+    </button>
+    <div class="stage" id="stage3">
+      <svg id="svg3" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="msg" id="qMsg" hidden></div>
+      <button class="playbtn" id="playBtn">
+        <span class="circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+        <span class="lbl" id="playLbl">きいてね</span>
+      </button>
+      <div class="after" id="after" hidden>
+        <button class="big" id="againBtn">🔁 <span class="w">もういちど</span></button>
+        <button class="big primary" id="nextBtn"><span class="w">つぎ</span> ▶</button>
+      </div>
+      <div class="celebrate" id="celebrate" hidden>
+        <div class="hm emo">💮</div>
+        <b>5つ あつまったね！</b>
+        <small>タップで もういちど</small>
+      </div>
+    </div>
+    <button class="ans dn" data-a="lo">
+      <svg class="ic" viewBox="-50 -50 100 100" data-icon="lo"></svg>
+      <span class="arw">⬇</span>
+      <span class="w"><b data-q="lo"></b><small data-qs="lo"></small></span>
+    </button>
+  </div>
+  <div class="lvrow"><span>むずかしさ</span><div class="seg" id="qLevel"></div></div>
+</div>
+
+<!-- ============ ④ こえで あそぼう ============ -->
+<div id="m4" class="screen" hidden>
+  <div class="bar">
+    <button class="homebtn" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+    <div class="ttl">④ こえで あそぼう</div>
+  </div>
+  <div class="stage"><svg id="svg4" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="btns">
+    <button class="big primary" id="micBtn">🎤 こえで あそぶ</button>
+    <div class="vmsg" id="vMsg">ゆびで うえ・したに なぞっても あそべるよ</div>
+  </div>
+</div>
+
+<!-- ============ せってい ============ -->
+<div id="settings" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-label="せってい">
+    <h2>せってい（せんせい よう）</h2>
+    <div class="row"><span>おと</span><div class="seg" data-key="sound"><button data-v="true">オン</button><button data-v="false">オフ</button></div></div>
+    <div class="row"><span>え の くみあわせ</span><div class="seg" data-key="set">
+      <button data-v="tori"><span class="emo">🐦</span> ことり ・ <span class="emo">🐸</span> かえる</button>
+      <button data-v="kikyu">ききゅう ・ <span class="emo">🌊</span> うみ</button>
+      <button data-v="ie"><span class="emo">☁️</span> おそら ・ <span class="emo">🏠</span> おうち</button>
+    </div></div>
+    <div class="row"><span>もじ（ひらがな）</span><div class="seg" data-key="moji"><button data-v="true">だす</button><button data-v="false">ださない（え だけ）</button></div></div>
+    <div class="row"><span>こえの たかさ</span><div class="seg" data-key="voice"><button data-v="kid">こども</button><button data-v="adult">おとな</button></div></div>
+    <p class="note">はじめは「もじ ださない」で、え だけで わかるように するのも おすすめです。ことばは わかってから つけます。<br>③の おとは、たかい おとも ひくい おとも おなじ おおきさに そろえています（「おおきい おと＝たかい おと」の かんちがいを ふせぐため）。</p>
+    <button class="big primary" id="setClose">とじる</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const cfg = Object.assign({sound:true, set:'tori', moji:true, voice:'kid'}, store.get('otonokaidan.cfg', {}));
+const saveCfg = () => store.set('otonokaidan.cfg', cfg);
+
+const lerp = (a,b,t) => a + (b-a)*t;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const ease = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k+2, 2)/2;
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const hex2rgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; };
+const mix = (h1,h2,t) => { const a = hex2rgb(h1), b = hex2rgb(h2); return `rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')})`; };
+function svgPt(svg, e){ const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+/* ---------------- え の くみあわせ（バスティン ピアノパーティーの たとえに そろえる） ---------------- */
+const SETS = {
+  tori:  {hi:'tori',  lo:'kaeru', hiReg:'ことりさんの こえ', loReg:'かえるさんの こえ', hiDir:'おそらへ とぶ',   loDir:'じめんへ おりる', hiReach:'おそらまで とんだ！',   loReach:'かえるさんの ところ！'},
+  kikyu: {hi:'kikyu', lo:'umi',   hiReg:'たかい おそら',     loReg:'ふかい うみ',       hiDir:'おそらへ のぼる', loDir:'うみに もぐる',   hiReach:'おそらまで のぼった！', loReach:'うみに もぐった！'},
+  ie:    {hi:'sora',  lo:'ie',    hiReg:'おそらの おと',     loReg:'おうちの おと',     hiDir:'おそらへ のぼる', loDir:'おうちへ おりる', hiReach:'おそらまで のぼった！', loReach:'おうちに ついた！'}
+};
+const EMO = (c, s=80, x=0, y=0) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" class="emo">${c}</text>`;
+const KIKYU = `<g>
+  <path d="M0,-48 C30,-48 42,-26 38,-6 C34,10 16,22 9,30 L-9,30 C-16,22 -34,10 -38,-6 C-42,-26 -30,-48 0,-48Z" fill="#F2545B"/>
+  <path d="M0,-48 C13,-48 18,-26 16,-6 C14,10 7,22 4,30 L-4,30 C-7,22 -14,10 -16,-6 C-18,-26 -13,-48 0,-48Z" fill="#FFD54A"/>
+  <path d="M-38,-6 C-20,0 20,0 38,-6" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+  <path d="M-9,30 L-8,38 M9,30 L8,38" stroke="#7A4A22" stroke-width="2.5"/>
+  <rect x="-11" y="37" width="22" height="13" rx="3" fill="#B97A43"/>
+  <rect x="-11" y="37" width="22" height="4" rx="2" fill="#8E5A2C"/>
+</g>`;
+function iconSVG(k){
+  switch(k){
+    case 'tori':  return EMO('🐦', 82);
+    case 'kaeru': return EMO('🐸', 82);
+    case 'kikyu': return KIKYU;
+    case 'umi':   return EMO('🌊', 80, 0, 6) + EMO('🐠', 40, 22, -26);
+    case 'sora':  return EMO('☁️', 86, 0, 6) + EMO('☀️', 42, 26, -26);
+    case 'ie':    return EMO('🏠', 82);
+  }
+  return '';
+}
+const CHAR = `<g class="bod">
+  <ellipse cx="0" cy="30" rx="20" ry="5" fill="rgba(29,41,64,.15)"/>
+  <circle r="26" fill="#FFD54A" stroke="#E2A91B" stroke-width="3"/>
+  <circle cx="-9" cy="-4" r="3.8" fill="#1D2940"/><circle cx="9" cy="-4" r="3.8" fill="#1D2940"/>
+  <ellipse cx="-17" cy="6" rx="5.5" ry="3.6" fill="#FF9AA8" opacity=".85"/><ellipse cx="17" cy="6" rx="5.5" ry="3.6" fill="#FF9AA8" opacity=".85"/>
+  <path d="M-6,8 Q0,14 6,8" stroke="#1D2940" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>`;
+
+function sceneBG(p, w=1000, h=620, ground=560){
+  return `<defs>
+    <linearGradient id="${p}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD3FF"/><stop offset=".75" stop-color="#E4F4FF"/><stop offset="1" stop-color="#F4FAFF"/></linearGradient>
+  </defs>
+  <rect x="${-w}" y="${-h}" width="${w*3}" height="${h*2}" fill="#9FD3FF"/><rect x="${-w}" width="${w*3}" height="${h}" fill="url(#${p}sky)"/>
+  <g fill="#fff" opacity=".85">
+    <ellipse cx="${w*.13}" cy="${h*.12}" rx="${w*.05}" ry="${h*.035}"/><ellipse cx="${w*.17}" cy="${h*.1}" rx="${w*.04}" ry="${h*.045}"/>
+    <ellipse cx="${w*.62}" cy="${h*.08}" rx="${w*.045}" ry="${h*.03}"/><ellipse cx="${w*.655}" cy="${h*.065}" rx="${w*.035}" ry="${h*.04}"/>
+  </g>
+  <rect class="gnd" x="${-w}" y="${ground}" width="${w*3}" height="${h-ground+h}"/>
+  <rect class="gnd2" x="${-w}" y="${ground}" width="${w*3}" height="6"/>`;
+}
+
+/* ---------------- おと ---------------- */
+/* 姉妹アプリと同じ：iPhone・iPad の 消音スイッチが入っていても 鳴るように */
+let ctx = null, master = null, unlocked = false;
+function silentWav(){
+  const n = 800, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer);
+  const w = (o, s) => [...s].forEach((c, i) => buf[o+i] = c.charCodeAt(0));
+  w(0,'RIFF'); dv.setUint32(4, 36+n, true); w(8,'WAVEfmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,8000,true); dv.setUint32(28,8000,true); dv.setUint16(32,1,true); dv.setUint16(34,8,true); w(36,'data'); dv.setUint32(40,n,true);
+  buf.fill(128, 44);
+  let bin = ''; buf.forEach(b => bin += String.fromCharCode(b));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+function setSession(rec){
+  const want = rec ? 'play-and-record' : 'playback';
+  try{ if(navigator.audioSession && navigator.audioSession.type !== want) navigator.audioSession.type = want; }catch(e){}
+}
+function ac(){
+  if(!ctx){
+    setSession(false);
+    ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
+    master = ctx.createGain(); master.gain.value = .9;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp).connect(ctx.destination);
+  }
+  if(ctx.state !== 'running') ctx.resume();
+  if(!unlocked){
+    unlocked = true;
+    try{ const a = new Audio(silentWav()); a.setAttribute('playsinline',''); const p = a.play(); if(p) p.catch(() => {}); }catch(e){}
+    try{ const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1,1,22050); b.connect(ctx.destination); b.start(0); }catch(e){}
+  }
+  return ctx;
+}
+['touchend','click'].forEach(ev => document.addEventListener(ev, () => ac(), {passive:true}));
+const mtof = m => 440*Math.pow(2, (m-69)/12);
+/* ピアノっぽい音。たかい音・ひくい音で 大きさが ちがって きこえないよう ざっくり そろえる */
+function loud(m){ return m < 64 ? 1 + (64-m)/30 : m > 76 ? Math.max(.6, 1 - (m-76)/35) : 1; }
+function note(m, at=0, dur=.6, vol=.2){
+  if(!cfg.sound) return;
+  const c = ac(), t = c.currentTime + at, f = mtof(m), v = vol*loud(m);
+  const g = c.createGain();
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t+.012); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  g.connect(master);
+  [[1,1],[2,.45],[3,.22],[4,.12]].forEach(([k,a]) => {
+    if(f*k > 6000) return;
+    const o = c.createOscillator(), pg = c.createGain();
+    o.type = 'sine'; o.frequency.value = f*k; pg.gain.value = a;
+    o.connect(pg).connect(g); o.start(t); o.stop(t+dur+.05);
+  });
+}
+function simple(f, at, dur, type='sine', vol=.2){
+  if(!cfg.sound) return;
+  const c = ac(), t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t+dur+.05);
+}
+function sweep(f1, f2, at, dur, vol=.18, type='sine'){
+  if(!cfg.sound) return;
+  const c = ac(), t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.015); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t+dur+.05);
+}
+/* すべりだいの おと（ずっと 同じ 大きさで 高さだけ かわる） */
+function glide(m1, m2, at, dur){
+  if(!cfg.sound) return;
+  const c = ac(), t = c.currentTime + at, g = c.createGain();
+  const v = .2*Math.sqrt(loud(m1)*loud(m2));
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t+.05);
+  g.gain.setValueAtTime(v, t+dur-.08); g.gain.exponentialRampToValueAtTime(.0001, t+dur+.1);
+  g.connect(master);
+  [[1,1,'triangle'],[2,.3,'sine']].forEach(([k,a,ty]) => {
+    const o = c.createOscillator(), pg = c.createGain();
+    o.type = ty; pg.gain.value = a;
+    o.frequency.setValueAtTime(mtof(m1)*k, t); o.frequency.exponentialRampToValueAtTime(mtof(m2)*k, t+dur);
+    o.connect(pg).connect(g); o.start(t); o.stop(t+dur+.15);
+  });
+}
+const pinpon  = () => { simple(1318.5, 0, .3, 'sine', .22); simple(1046.5, .24, .6, 'sine', .22); };
+const softNo  = () => { simple(392, 0, .2, 'triangle', .14); simple(330, .2, .35, 'triangle', .14); };
+const chirp   = () => { sweep(2000, 2900, 0, .09, .1); sweep(2100, 3100, .14, .09, .1); };
+const poyon   = () => { sweep(440, 170, 0, .3, .22); };
+const fanfare = () => [72,76,79,84].forEach((m,i) => note(m, i*.13, i===3 ? 1 : .4, .18));
+
+/* ---------------- いっしょに つかう ふきだし・はねる ---------------- */
+function bounce(el){ if(!el) return; el.classList.remove('on'); void el.getBoundingClientRect(); el.classList.add('on'); }
+function bubble(svg, x, y, text, vb=[1000,620]){
+  if(!cfg.moji || !text) return;
+  const layer = svg.querySelector('.bubbles'); if(!layer) return;
+  layer.innerHTML = '';
+  const fs = vb[0] > 900 ? 30 : 24, w = text.length*fs*.95 + 36, h = fs + 24;
+  const bx = clamp(x - w/2, 8, vb[0]-w-8), by = clamp(y - h, 8, vb[1]-h-8);
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'bub');
+  g.innerHTML = `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="${h/2}" fill="#fff" stroke="#1D2940" stroke-width="3"/>
+    <text x="${bx+w/2}" y="${by+h/2+1}" font-size="${fs}" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#1D2940">${text}</text>`;
+  layer.appendChild(g);
+  setTimeout(() => g.classList.add('out'), 1500);
+  setTimeout(() => g.remove(), 2100);
+}
+
+/* ---------------- かいだん（①と②で つかう） ---------------- */
+const NOTE_M = [60,62,64,65,67,69,71,72];
+const NOTE_N = ['ド','レ','ミ','ファ','ソ','ラ','シ','ド'];
+const NOTE_C = ['#F2545B','#F7934C','#F2BC1B','#5DBB4A','#36B3D1','#4A7BF7','#9B6CF0','#F2545B'];
+const X0 = 160, CW = 85, BASE = 560, KEYH = 330;
+const stairH = (i, f) => lerp(60 + i*55, KEYH, f);
+
+function makeStairs(svg, prefix){
+  const cols = NOTE_M.map((_, i) => `<g class="col"><rect class="key"/><rect class="flash" fill="#fff" opacity="0"/><circle class="sticker" r="12"/>
+    <text class="nn" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="900">${NOTE_N[i]}</text></g>`).join('');
+  svg.innerHTML = sceneBG(prefix) + `
+    <g class="adiag mj" stroke="#1D2940" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".5">
+      <line x1="190" y1="330" x2="545" y2="101" stroke-dasharray="16 14"/>
+      <path d="M530.8,126.9 L545,101 L515.6,103.3"/>
+      <text transform="translate(345,186) rotate(-32.9)" text-anchor="middle" font-size="30" font-weight="900" fill="#1D2940" stroke="none">のぼると たかい おと</text>
+    </g>
+    <g class="ahorz mj" stroke="#1D2940" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0">
+      <line x1="190" y1="150" x2="800" y2="150" stroke-dasharray="16 14"/>
+      <path d="M778,136 L800,150 L778,164"/>
+      <text x="495" y="118" text-anchor="middle" font-size="30" font-weight="900" fill="#1D2940" stroke="none">みぎへ いくと たかい おと</text>
+    </g>
+    <g class="hiPos"><g class="bnc"><g data-icon="hi"></g></g></g>
+    <g class="loPos"><g class="bnc"><g data-icon="lo"></g></g></g>
+    <g class="cols">${cols}</g>
+    <g class="blacks">${[0,1,3,4,5].map(i => `<rect class="bk" data-after="${i}" rx="6" fill="#1D2940"/>`).join('')}</g>
+    <g class="chr">${CHAR}</g>
+    <g class="bubbles"></g>`;
+  const colEls = [...svg.querySelectorAll('.col')];
+  const st = {svg, f:0, cur:0, cx:0, cy:0, raf:0, fraf:0, timers:[], chr:svg.querySelector('.chr'),
+              hiPos:svg.querySelector('.hiPos'), loPos:svg.querySelector('.loPos'), onF:null};
+  const posOf = i => ({x: X0 + i*CW + CW/2, y: BASE - stairH(i, st.f) - 31});
+  function placeChar(x, y){ st.cx = x; st.cy = y; st.chr.setAttribute('transform', `translate(${x},${y})`); }
+  st.setF = f => {
+    st.f = f;
+    const gap = lerp(1.5, 4, f);
+    colEls.forEach((g, i) => {
+      const h = stairH(i, f), top = BASE - h, x = X0 + i*CW;
+      const key = g.querySelector('.key'), fl = g.querySelector('.flash');
+      [key, fl].forEach(r => { r.setAttribute('x', x + gap/2); r.setAttribute('y', top); r.setAttribute('width', CW - gap); r.setAttribute('height', h); r.setAttribute('rx', lerp(8, 9, f)); });
+      key.setAttribute('fill', mix(NOTE_C[i], '#FFFFFF', f));
+      key.setAttribute('stroke', '#1D2940'); key.setAttribute('stroke-opacity', f); key.setAttribute('stroke-width', 2.5);
+      const sk = g.querySelector('.sticker');
+      sk.setAttribute('cx', x + CW/2); sk.setAttribute('cy', BASE - 74); sk.setAttribute('fill', NOTE_C[i]); sk.setAttribute('opacity', smooth(.4, 1, f));
+      const nn = g.querySelector('.nn');
+      nn.setAttribute('x', x + CW/2); nn.setAttribute('y', lerp(top + 30, BASE - 34, f)); nn.setAttribute('fill', mix('#FFFFFF', '#1D2940', smooth(.3, .8, f)));
+    });
+    svg.querySelectorAll('.bk').forEach(b => {
+      const i = +b.dataset.after, y = Math.max(BASE - stairH(i, f), BASE - stairH(i+1, f));
+      b.setAttribute('x', X0 + (i+1)*CW - 26); b.setAttribute('width', 52);
+      b.setAttribute('y', y); b.setAttribute('height', (BASE - y)*.6); b.setAttribute('opacity', smooth(.55, .95, f));
+    });
+    st.hiPos.setAttribute('transform', `translate(${lerp(905, 922, f)},${lerp(92, 395, f)})`);
+    st.loPos.setAttribute('transform', `translate(${lerp(78, 78, f)},${lerp(512, 395, f)})`);
+    svg.querySelector('.adiag').setAttribute('opacity', .5*(1 - smooth(0, .35, f)));
+    svg.querySelector('.ahorz').setAttribute('opacity', .5*smooth(.65, 1, f));
+    if(!st.hopping){ const p = posOf(st.cur); placeChar(p.x, p.y); }
+    if(st.onF) st.onF(f);
+  };
+  function hop(i, ms=240, arc=38){
+    const sx = st.cx, sy = st.cy, t0 = performance.now();
+    cancelAnimationFrame(st.raf); st.hopping = true;
+    const step = now => {
+      const k = Math.min(1, (now - t0)/ms), e = ease(k), p = posOf(i);
+      placeChar(sx + (p.x - sx)*e, sy + (p.y - sy)*e - arc*Math.sin(Math.PI*k));
+      if(k < 1) st.raf = requestAnimationFrame(step); else st.hopping = false;
+    };
+    st.raf = requestAnimationFrame(step);
+  }
+  function flash(i){ const fl = colEls[i].querySelector('.flash'); fl.style.transition = 'none'; fl.setAttribute('opacity', .6); void fl.getBoundingClientRect(); fl.style.transition = ''; setTimeout(() => fl.setAttribute('opacity', 0), 30); }
+  st.react = which => {
+    const S = SETS[cfg.set];
+    if(which === 'hi'){ bounce(st.hiPos.querySelector('.bnc')); chirp(); const p = st.hiPos.transform.baseVal.consolidate().matrix; bubble(svg, p.e - 60, p.f - 54, S.hiReach); }
+    else { bounce(st.loPos.querySelector('.bnc')); poyon(); const p = st.loPos.transform.baseVal.consolidate().matrix; bubble(svg, p.e + 90, p.f - 56, S.loReach); }
+  };
+  st.go = (i, {drag=false, quiet=false} = {}) => {
+    const moved = i !== st.cur;
+    st.cur = i; note(NOTE_M[i], 0, .7); flash(i);
+    hop(i, drag ? 160 : 240, moved ? (drag ? 22 : 38) : 26);
+    if(!quiet && i === 7) setTimeout(() => st.react('hi'), 260);
+    if(!quiet && i === 0 && moved) setTimeout(() => st.react('lo'), 260);
+  };
+  st.stop = () => { st.timers.forEach(clearTimeout); st.timers = []; };
+  st.auto = dir => {
+    st.stop();
+    const seq = dir > 0 ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+    seq.forEach((i, k) => st.timers.push(setTimeout(() => st.go(i, {quiet: k === 0}), k*400)));
+  };
+  /* さわる：タップ・なぞる。かいだんの はば なら たてのどこを さわっても その だんが なる */
+  let dragging = false, last = -1;
+  const colAt = e => { const p = svgPt(svg, e); const i = Math.floor((p.x - X0)/CW); return (p.x < X0 - 10 || p.x > X0 + 8*CW + 10) ? {i:-1, p} : {i:clamp(i,0,7), p}; };
+  svg.addEventListener('pointerdown', e => {
+    ac(); st.stop();
+    const {i, p} = colAt(e);
+    if(i < 0){
+      const hp = st.hiPos.transform.baseVal.consolidate().matrix, lp = st.loPos.transform.baseVal.consolidate().matrix;
+      if(Math.hypot(p.x - hp.e, p.y - hp.f) < 70) st.react('hi');
+      else if(Math.hypot(p.x - lp.e, p.y - lp.f) < 70) st.react('lo');
+      return;
+    }
+    dragging = true; last = i; svg.setPointerCapture(e.pointerId); st.go(i);
+  });
+  svg.addEventListener('pointermove', e => { if(!dragging) return; const {i} = colAt(e); if(i >= 0 && i !== last){ last = i; st.go(i, {drag:true}); } });
+  const end = () => { dragging = false; last = -1; };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  st.setF(0);
+  return st;
+}
+
+/* ---------------- ホームの小さな絵 ---------------- */
+(function homeArt(){
+  let s = '';
+  for(let i = 0; i < 8; i++){ const h = 16 + i*14; s += `<rect x="${32 + i*22}" y="${128 - h}" width="21" height="${h}" rx="4" fill="${NOTE_C[i]}"/>`; }
+  s += `<g transform="translate(46,${128-16-24}) scale(.6)">${CHAR}</g>`;
+  $('#artStairs').innerHTML = s;
+  let m = '';
+  for(let i = 0; i < 5; i++){ const h = 14 + i*16; m += `<rect x="${14 + i*16}" y="${122 - h}" width="15" height="${h}" rx="3" fill="${NOTE_C[i]}"/>`; }
+  m += `<path d="M104 78 h26" stroke="#F0A202" stroke-width="6" stroke-linecap="round"/><path d="M124 68 l10 10 l-10 10" fill="none" stroke="#F0A202" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for(let i = 0; i < 5; i++){ m += `<rect x="${144 + i*17}" y="52" width="16" height="70" rx="3" fill="#fff" stroke="#1D2940" stroke-width="2"/><circle cx="${152 + i*17}" cy="108" r="4" fill="${NOTE_C[i]}"/>`; }
+  [0,1,3].forEach(i => { m += `<rect x="${155 + i*17}" y="52" width="11" height="40" rx="2" fill="#1D2940"/>`; });
+  $('#artMorph').innerHTML = m;
+})();
+
+/* ---------------- ① ---------------- */
+const S1 = makeStairs($('#svg1'), 's1');
+$('#m1up').addEventListener('click', () => { ac(); S1.auto(1); });
+$('#m1down').addEventListener('click', () => { ac(); S1.auto(-1); });
+
+/* ---------------- ② ---------------- */
+const S2 = makeStairs($('#svg2'), 's2');
+const range = $('#morphRange'), morphBtn = $('#morphBtn');
+function morphLabel(){ morphBtn.textContent = S2.f > .5 ? 'かいだんに もどる' : 'へんしん！'; }
+function tweenF(to, ms, done){
+  const from = S2.f, t0 = performance.now();
+  cancelAnimationFrame(S2.fraf);
+  const step = now => {
+    const k = clamp((now - t0)/ms, 0, 1);
+    S2.setF(lerp(from, to, ease(k))); range.value = Math.round(S2.f*100);
+    if(k < 1) S2.fraf = requestAnimationFrame(step); else { morphLabel(); done && done(); }
+  };
+  S2.fraf = requestAnimationFrame(step);
+}
+range.addEventListener('input', () => { cancelAnimationFrame(S2.fraf); S2.setF(range.value/100); morphLabel(); });
+morphBtn.addEventListener('click', () => {
+  ac(); S2.stop();
+  const to = S2.f > .5 ? 0 : 1;
+  /* へんしんの あいだは 「ひゅーん」。終わったら ドから ドまで ならして、キャラクターが 右へ あるく */
+  sweep(to ? 500 : 900, to ? 900 : 500, 0, 1.2, .08, 'triangle');
+  tweenF(to, 2200, () => setTimeout(() => S2.auto(1), 300));
+});
+$('#m2play').addEventListener('click', () => { ac(); S2.auto(S2.cur >= 4 ? -1 : 1); });
+
+/* ---------------- ③ きいて あてよう ---------------- */
+const DEG = [0,2,4,5,7,9,11];
+const d2m = d => 48 + 12*Math.floor(d/7) + DEG[((d%7)+7)%7];   /* d=0 が C3。7 が C4（まんなかの ド） */
+const d2c = d => NOTE_C[((d%7)+7)%7];
+const LV = {reg:['とおい','ふつう','ちかい'], dir:['すべりだい','5つ','3つ','2つ']};
+const Q = Object.assign({type:'dir', lv:{reg:0, dir:0}}, store.get('otonokaidan.quiz', {}), {stars:0, cur:null, heard:false, answered:false, timers:[], raf:0});
+const saveQ = () => store.set('otonokaidan.quiz', {type:Q.type, lv:Q.lv});
+const svg3 = $('#svg3'), quiz = $('#quiz');
+svg3.innerHTML = sceneBG('s3', 800, 300, 272) + `
+  <g transform="translate(736,56)"><g class="bnc q-hi"><g data-icon="hi" transform="scale(.66)"></g></g></g>
+  <g transform="translate(62,244)"><g class="bnc q-lo"><g data-icon="lo" transform="scale(.66)"></g></g></g>
+  <g class="qpath"></g>
+  <g class="qchr" opacity="0"><g transform="scale(.82)">${CHAR}</g></g>
+  <g class="bubbles"></g>`;
+const qpath = svg3.querySelector('.qpath'), qchr = svg3.querySelector('.qchr');
+
+function makeQ(){
+  const up = Math.random() < .5, ans = up ? 'hi' : 'lo';
+  if(Q.type === 'reg'){
+    /* たかい？ひくい？：小さな 3〜4音の かたまりを、たかい ところ か ひくい ところ で ならす（あがり さがりは ほぼ なし） */
+    const R = [[[21,24],[0,3]], [[17,20],[4,7]], [[14,16],[6,8]]][Q.lv.reg];
+    const c = up ? rnd(...R[0]) : rnd(...R[1]);
+    return {ans, glide:false, notes: pick([[0,0,0],[0,1,0],[1,0,1],[0,0,0,0]]).map(o => c + o)};
+  }
+  const lv = Q.lv.dir;
+  if(lv === 0){ const s = up ? rnd(7,9) : rnd(15,17); return {ans, glide:true, notes:[s, up ? s+8 : s-8]}; }
+  const n = [5,3,2][lv-1];
+  if(n === 2){ const iv = pick([2,3,4]); const s = up ? rnd(7,11) : rnd(11,15); return {ans, glide:false, notes:[s, up ? s+iv : s-iv]}; }
+  const s = up ? rnd(7,11) : rnd(11,15);
+  return {ans, glide:false, notes: Array.from({length:n}, (_, k) => up ? s+k : s-k)};
+}
+function layoutQ(q){
+  const ds = q.notes, n = ds.length;
+  let ys;
+  /* 上のほうは 「ピンポーン」の 文字と かさならないよう y=100 まで */
+  if(Q.type === 'reg') ys = ds.map(d => lerp(250, 100, (d + 1)/27));
+  else { const lo = Math.min(...ds) - 1, hi = Math.max(...ds) + 1; ys = ds.map(d => lerp(245, 100, (d - lo)/(hi - lo))); }
+  let xs;
+  if(q.glide) xs = [220, 580];
+  else if(Q.type === 'reg') xs = ds.map((_, k) => 400 + (k - (n-1)/2)*72);
+  else { const span = Math.min(460, 120*(n-1)); xs = ds.map((_, k) => 400 - span/2 + (n > 1 ? span*k/(n-1) : 0)); }
+  return ds.map((d, k) => ({x:xs[k], y:ys[k], d}));
+}
+function drawPath(q, pts){
+  let s = '';
+  if(q.glide){
+    const [a, b] = pts, ang = Math.atan2(b.y - a.y, b.x - a.x), hx = b.x, hy = b.y;
+    const w1 = [hx - 26*Math.cos(ang) + 15*Math.sin(ang), hy - 26*Math.sin(ang) - 15*Math.cos(ang)];
+    const w2 = [hx - 26*Math.cos(ang) - 15*Math.sin(ang), hy - 26*Math.sin(ang) + 15*Math.cos(ang)];
+    s = `<g class="seg0" opacity="0"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#F0A202" stroke-width="12" stroke-linecap="round"/>
+      <path d="M${w1} L${hx},${hy} L${w2}" fill="none" stroke="#F0A202" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  } else {
+    pts.forEach((p, k) => {
+      if(k > 0){ const o = pts[k-1]; s += `<line class="seg${k}" opacity="0" x1="${o.x+26}" y1="${o.y}" x2="${p.x-26}" y2="${p.y}" stroke="#1D2940" stroke-opacity=".35" stroke-width="4" stroke-dasharray="6 8" stroke-linecap="round"/>`; }
+      s += `<line class="seg${k}" opacity="0" x1="${p.x-28}" y1="${p.y}" x2="${p.x+28}" y2="${p.y}" stroke="${d2c(p.d)}" stroke-width="13" stroke-linecap="round"/>`;
+    });
+  }
+  qpath.innerHTML = s;
+}
+const showSeg = k => qpath.querySelectorAll('.seg' + k).forEach(el => el.setAttribute('opacity', 1));
+function chrTo(x, y){ qchr.setAttribute('transform', `translate(${x},${y - 30})`); }
+function clearQTimers(){ Q.timers.forEach(clearTimeout); Q.timers = []; cancelAnimationFrame(Q.raf); }
+/* 音を ならす。withAnim なら 聞いた とおりに キャラクターが うごいて、かいだんが あらわれる */
+function playQ(withAnim){
+  clearQTimers();
+  const q = Q.cur, pts = withAnim ? layoutQ(q) : null;
+  if(withAnim){ drawPath(q, pts); qchr.setAttribute('opacity', 1); chrTo(pts[0].x, pts[0].y); }
+  if(q.glide){
+    const dur = 1.5; glide(d2m(q.notes[0]), d2m(q.notes[1]), 0, dur);
+    if(withAnim){
+      showSeg(0);
+      const t0 = performance.now(), [a, b] = pts;
+      const step = now => { const k = clamp((now - t0)/(dur*1000), 0, 1); chrTo(lerp(a.x, b.x, k), lerp(a.y, b.y, k)); if(k < 1) Q.raf = requestAnimationFrame(step); };
+      Q.raf = requestAnimationFrame(step);
+    }
+    return dur + .2;
+  }
+  const gap = Q.type === 'reg' ? .36 : .48;
+  q.notes.forEach((d, k) => {
+    const lastN = k === q.notes.length - 1;
+    note(d2m(d), k*gap, lastN ? .9 : .5, .2);
+    if(withAnim) Q.timers.push(setTimeout(() => { showSeg(k); chrTo(pts[k].x, pts[k].y); }, k*gap*1000));
+  });
+  return (q.notes.length - 1)*gap + .9;
+}
+function qLabels(){
+  const S = SETS[cfg.set], reg = Q.type === 'reg';
+  $('[data-q="hi"]').textContent = reg ? 'たかい' : 'あがる';
+  $('[data-q="lo"]').textContent = reg ? 'ひくい' : 'さがる';
+  $('[data-qs="hi"]').textContent = reg ? S.hiReg : S.hiDir;
+  $('[data-qs="lo"]').textContent = reg ? S.loReg : S.loDir;
+  $$('#qType button').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === Q.type));
+  $('#qLevel').innerHTML = LV[Q.type].map((t, i) => `<button data-lv="${i}" aria-pressed="${Q.lv[Q.type] === i}">${t}</button>`).join('');
+}
+function renderStars(){ $('#stars').innerHTML = Array.from({length:5}, (_, i) => `<span class="${i < Q.stars ? 'on' : ''}">★</span>`).join(''); }
+function nextQ(){
+  clearQTimers();
+  Q.cur = makeQ(); Q.heard = false; Q.answered = false;
+  qpath.innerHTML = ''; qchr.setAttribute('opacity', 0); svg3.querySelector('.bubbles').innerHTML = '';
+  $$('.ans').forEach(b => { b.classList.remove('ok','ng','right'); b.querySelector('.mark')?.remove(); });
+  quiz.classList.add('wait');
+  $('#playBtn').hidden = false; $('#playLbl').textContent = 'きいてね'; $('#after').hidden = true; $('#qMsg').hidden = true;
+}
+$('#playBtn').addEventListener('click', () => {
+  ac();
+  const pb = $('#playBtn'), dur = playQ(false);
+  pb.classList.add('playing');
+  Q.timers.push(setTimeout(() => { pb.classList.remove('playing'); Q.heard = true; quiz.classList.remove('wait'); $('#playLbl').textContent = 'もういちど きく'; }, dur*1000));
+});
+function answer(which){
+  if(!Q.heard || Q.answered) return;
+  Q.answered = true;
+  const ok = which === Q.cur.ans, btn = $(`.ans[data-a="${which}"]`), right = $(`.ans[data-a="${Q.cur.ans}"]`);
+  const S = SETS[cfg.set], reg = Q.type === 'reg';
+  const word = Q.cur.ans === 'hi' ? (reg ? 'たかい おと' : 'あがった') : (reg ? 'ひくい おと' : 'さがった');
+  $('#playBtn').hidden = true;
+  const msg = $('#qMsg');
+  if(ok){
+    pinpon(); Q.stars = Math.min(5, Q.stars + 1); renderStars();
+    btn.classList.add('ok'); btn.insertAdjacentHTML('beforeend', '<span class="mark emo">⭕</span>');
+    msg.textContent = `ピンポーン！ ${word}${reg ? 'だね' : 'ね'}`; msg.className = 'msg ok';
+    bounce(svg3.querySelector(Q.cur.ans === 'hi' ? '.q-hi' : '.q-lo'));
+  } else {
+    softNo(); btn.classList.add('ng'); right.classList.add('right');
+    msg.textContent = `こっち だったよ。${word}${reg ? '' : 'ね'}`; msg.className = 'msg ng';
+  }
+  msg.hidden = !cfg.moji;
+  Q.timers.push(setTimeout(() => {
+    const dur = playQ(true);
+    Q.timers.push(setTimeout(() => { $('#after').hidden = false; if(ok && Q.stars >= 5) celebrate(); }, dur*1000 + 200));
+  }, 750));
+}
+function celebrate(){ fanfare(); $('#celebrate').hidden = false; }
+$('#celebrate').addEventListener('click', () => { $('#celebrate').hidden = true; Q.stars = 0; renderStars(); nextQ(); });
+$$('.ans').forEach(b => b.addEventListener('click', () => answer(b.dataset.a)));
+$('#againBtn').addEventListener('click', () => { ac(); playQ(true); });
+$('#nextBtn').addEventListener('click', () => { ac(); nextQ(); });
+$('#qType').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; Q.type = b.dataset.type; saveQ(); qLabels(); nextQ(); });
+$('#qLevel').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; Q.lv[Q.type] = +b.dataset.lv; saveQ(); qLabels(); nextQ(); });
+
+/* ---------------- ④ こえで あそぼう ---------------- */
+const svg4 = $('#svg4');
+svg4.innerHTML = sceneBG('s4') + `
+  <rect x="0" y="0" width="1000" height="140" fill="#fff" opacity=".28"/>
+  <line x1="0" y1="140" x2="1000" y2="140" stroke="#fff" stroke-width="3" stroke-dasharray="10 10"/>
+  <line x1="0" y1="500" x2="1000" y2="500" stroke="#fff" stroke-width="3" stroke-dasharray="10 10"/>
+  <g transform="translate(880,78)"><g class="bnc v-hi"><g data-icon="hi"></g></g></g>
+  <g transform="translate(880,548)"><g class="bnc v-lo"><g data-icon="lo"></g></g></g>
+  <path class="vtrail" fill="none" stroke="#F0A202" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+  <g class="vk"><g data-icon="kikyu" transform="scale(1.15)"></g></g>
+  <g class="bubbles"></g>`;
+const V = {on:false, finger:false, stream:null, src:null, an:null, buf:null, cy:320, ty:320, trail:[], hist:[], voiced:false, hiT:0, loT:0, hiDone:false, loDone:false, raf:0, th:null};
+const VX = 320, YHI = 100, YLO = 520;
+const vRange = () => cfg.voice === 'kid' ? [220, 700] : [100, 400];
+const f2y = f => { const [lo, hi] = vRange(); return lerp(YLO, YHI, clamp(Math.log2(f/lo)/Math.log2(hi/lo), 0, 1)); };
+const y2f = y => { const [lo, hi] = vRange(); return lo*Math.pow(hi/lo, clamp((YLO - y)/(YLO - YHI), 0, 1)); };
+/* こえの 高さを はかる（YIN を かんたんに したもの） */
+let ydBuf = null;
+function detectPitch(buf, sr){
+  const W = 1024;
+  let rms = 0; for(let i = 0; i < W; i++) rms += buf[i]*buf[i];
+  if(Math.sqrt(rms/W) < .012) return -1;
+  const tauMin = Math.floor(sr/1100), tauMax = Math.min(Math.floor(sr/70), buf.length - W - 1);
+  if(!ydBuf || ydBuf.length < tauMax + 2) ydBuf = new Float32Array(tauMax + 2);
+  const d = ydBuf; d[0] = 1;
+  let run = 0;
+  for(let tau = 1; tau <= tauMax; tau++){
+    let s = 0; for(let i = 0; i < W; i++){ const v = buf[i] - buf[i + tau]; s += v*v; }
+    run += s; d[tau] = run ? s*tau/run : 1;
+  }
+  let tau = -1;
+  for(let t = tauMin; t <= tauMax; t++){ if(d[t] < .2){ while(t + 1 <= tauMax && d[t+1] < d[t]) t++; tau = t; break; } }
+  if(tau < 1) return -1;
+  const x0 = d[tau-1], x1 = d[tau], x2 = tau + 1 <= tauMax ? d[tau+1] : x1;
+  const a = (x0 + x2 - 2*x1)/2, b = (x2 - x0)/2;
+  return sr/(tau + (a ? -b/(2*a) : 0));
+}
+window.__detectPitch = detectPitch;   /* 確認用 */
+function vloop(now){
+  V.raf = requestAnimationFrame(vloop);
+  if(V.on && V.an){
+    V.an.getFloatTimeDomainData(V.buf);
+    const f = detectPitch(V.buf, ctx.sampleRate);
+    if(f > 60 && f < 1300){
+      V.hist.push(f); if(V.hist.length > 5) V.hist.shift();
+      const med = [...V.hist].sort((a, b) => a - b)[Math.floor(V.hist.length/2)];
+      V.ty = f2y(med); V.voiced = true;
+    } else { V.voiced = false; if(V.hist.length) V.hist.shift(); }
+  }
+  V.cy += (V.ty - V.cy)*.2;
+  const active = (V.on && V.voiced) || V.finger;
+  V.trail.push(active ? V.cy : null); if(V.trail.length > 90) V.trail.shift();
+  let dpath = '', pen = false;
+  V.trail.forEach((y, k) => { const x = VX - (V.trail.length - 1 - k)*3.4; if(y == null){ pen = false; return; } dpath += (pen ? 'L' : 'M') + x.toFixed(1) + ',' + (y + 30).toFixed(1); pen = true; });
+  svg4.querySelector('.vtrail').setAttribute('d', dpath);
+  const bob = active ? 0 : Math.sin(now/500)*5;
+  svg4.querySelector('.vk').setAttribute('transform', `translate(${VX},${V.cy + bob})`);
+  /* てっぺん・そこに しばらく いたら おしらせ */
+  const S = SETS[cfg.set];
+  if(active && V.cy < 150){ V.hiT += 16; if(V.hiT > 250 && !V.hiDone){ V.hiDone = true; bounce(svg4.querySelector('.v-hi')); bubble(svg4, 740, 140, S.hiReach); } } else { V.hiT = 0; if(V.cy > 200) V.hiDone = false; }
+  if(active && V.cy > 470){ V.loT += 16; if(V.loT > 250 && !V.loDone){ V.loDone = true; bounce(svg4.querySelector('.v-lo')); bubble(svg4, 740, 520, S.loReach); } } else { V.loT = 0; if(V.cy < 420) V.loDone = false; }
+}
+/* ゆびで なぞる（マイクを つかって いない とき）：上下で おとの 高さが かわる */
+function thStart(f){
+  if(!cfg.sound) return;
+  const c = ac(), o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
+  o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f*2; g2.gain.value = .3;
+  g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + .05);
+  o.connect(g); o2.connect(g2).connect(g); g.connect(master); o.start(); o2.start();
+  V.th = {o, o2, g};
+}
+function thSet(f){ if(!V.th) return; const t = ctx.currentTime; V.th.o.frequency.setTargetAtTime(f, t, .03); V.th.o2.frequency.setTargetAtTime(f*2, t, .03); }
+function thStop(){ if(!V.th) return; const {o, o2, g} = V.th, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(.0001, t, .05); o.stop(t + .3); o2.stop(t + .3); V.th = null; }
+svg4.addEventListener('pointerdown', e => {
+  if(V.on) return;
+  ac(); V.finger = true; svg4.setPointerCapture(e.pointerId);
+  V.ty = clamp(svgPt(svg4, e).y - 30, YHI, YLO); thStart(y2f(V.ty));
+});
+svg4.addEventListener('pointermove', e => { if(!V.finger) return; V.ty = clamp(svgPt(svg4, e).y - 30, YHI, YLO); thSet(y2f(V.ty)); });
+const fEnd = () => { if(!V.finger) return; V.finger = false; thStop(); };
+svg4.addEventListener('pointerup', fEnd); svg4.addEventListener('pointercancel', fEnd);
+async function micStart(){
+  const msg = $('#vMsg');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ msg.textContent = 'この ひらきかたでは マイクが つかえません（https の アドレスで ひらいてね）'; return; }
+  setSession(true);
+  try{
+    V.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  }catch(err){ setSession(false); msg.textContent = 'マイクが ゆるされて いません。ブラウザの せっていで マイクを「きょか」に してね'; return; }
+  const c = ac();
+  V.src = c.createMediaStreamSource(V.stream); V.an = c.createAnalyser(); V.an.fftSize = 2048;
+  V.src.connect(V.an); V.buf = new Float32Array(V.an.fftSize); V.on = true;
+  $('#micBtn').textContent = '⏹ やめる';
+  msg.textContent = '「あー」って こえを たかく したり ひくく したり してみよう';
+}
+function micStop(){
+  if(V.stream) V.stream.getTracks().forEach(t => t.stop());
+  if(V.src) V.src.disconnect();
+  V.stream = V.src = V.an = null; V.on = false; V.voiced = false; V.hist = [];
+  setSession(false);
+  $('#micBtn').textContent = '🎤 こえで あそぶ';
+  $('#vMsg').textContent = 'ゆびで うえ・したに なぞっても あそべるよ';
+}
+$('#micBtn').addEventListener('click', () => { V.on ? micStop() : micStart(); });
+
+/* ---------------- がめん きりかえ ---------------- */
+function show(id){
+  S1.stop(); S2.stop(); clearQTimers(); fEnd();
+  if(id !== 'm4'){ if(V.on) micStop(); cancelAnimationFrame(V.raf); V.raf = 0; }
+  $$('.screen').forEach(s => s.hidden = s.id !== id);
+  if(id === 'm3'){ qLabels(); renderStars(); if(!Q.cur) nextQ(); }
+  if(id === 'm4' && !V.raf){ V.trail = []; V.raf = requestAnimationFrame(vloop); }
+}
+$$('[data-go]').forEach(b => b.addEventListener('click', () => { ac(); show(b.dataset.go); }));
+$$('[data-home]').forEach(b => b.addEventListener('click', () => show('home')));
+
+/* ---------------- せってい ---------------- */
+function renderAll(){
+  const S = SETS[cfg.set];
+  $$('[data-icon]').forEach(el => { const k = el.dataset.icon; el.innerHTML = iconSVG(k === 'hi' ? S.hi : k === 'lo' ? S.lo : k); });
+  const sea = cfg.set === 'kikyu';
+  $$('.gnd').forEach(r => r.setAttribute('fill', sea ? '#7CCBEE' : '#BFE3A0'));
+  $$('.gnd2').forEach(r => r.setAttribute('fill', sea ? '#4FAFDC' : '#9CCB78'));
+  document.body.classList.toggle('nomoji', !cfg.moji);
+  $$('.sheet .seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(cfg[seg.dataset.key]) === b.dataset.v)));
+  qLabels();
+}
+$('#gearBtn').addEventListener('click', () => { $('#settings').hidden = false; });
+$('#setClose').addEventListener('click', () => { $('#settings').hidden = true; });
+$('#settings').addEventListener('click', e => { if(e.target.id === 'settings') $('#settings').hidden = true; });
+$$('.sheet .seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const k = seg.dataset.key, v = b.dataset.v;
+  cfg[k] = v === 'true' ? true : v === 'false' ? false : v;
+  saveCfg(); renderAll();
+}));
+
+renderAll();
+})();
+</script>
+</body>
+</html>

@@ -275,7 +275,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     + L(38.5,47,38.5,64,2.6,INK) + L(49.5,47,49.5,64,2.6,INK) + L(60.5,47,60.5,64,2.6,INK)
     + `<path d="M31 67 Q50 73 69 67" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
     + L(31,80,55,73,20,INK) + L(31,80,55,73,11.5,SKIN) + CUFF_SVG;
-  const POSE = {ready:{sep:74, a:-5}, clap:{sep:30, a:17}, fist:{sep:62, a:0}};
+  const POSE = {ready:{sep:74, a:-5}, wind:{sep:86, a:-12}, clap:{sep:30, a:17}, fist:{sep:62, a:0}};
   const handT = (side, sep, a, dy=0, sc=1) => side > 0
     ? `translate(${160 + sep} ${146 + dy}) rotate(${-a}) scale(${sc}) translate(-50 -120)`
     : `translate(${160 - sep} ${146 + dy}) rotate(${a}) scale(${-sc} ${sc}) translate(-50 -120)`;
@@ -316,7 +316,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   const ease = q => q*q;
   const easeOut = q => 1 - (1 - q)*(1 - q);
   const mix = (A, B, q) => ({sep: A.sep + (B.sep - A.sep)*q, a: A.a + (B.a - A.a)*q});
-  /* s＝はくの いち（ボールと おなじ）。たん に むかって てが ちかづき、のった しゅんかんに パン。うん は のった しゅんかんに グー */
+  /* s＝はくの いち（ボールと おなじ）。たん の まえは てを ひらいて まち、のる 直前に いっきに とじて パン。うん は のった しゅんかんに グー */
   function poseAt(s){
     const P = S.pattern, n = P.length;
     if(s < -1){                                                  /* 1・2・3 の あいだ：かぞえに あわせて ちょっと はねる */
@@ -325,11 +325,15 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     if(s >= n) return {...POSE.ready};
     const seg = Math.floor(s), p = s - seg, cur = P[seg], nxt = P[seg + 1];
     if(cur === 'R' && (p < 0.55 || nxt !== 'T')) return {...POSE.fist, fist: true, sc: p < 0.12 ? 1.1 - p*0.83 : 1};
-    if(cur === 'T' && p < 0.3){
-      const q = p < 0.1 ? 0 : easeOut((p - 0.1)/0.2);
-      return {...mix(POSE.clap, nxt === 'T' ? POSE.ready : POSE.ready, q), burst: Math.max(0, 1 - p/0.26)};
+    if(cur === 'T' && p < 0.22){                                /* パンの あと：すこし とまって、さっと ひらく */
+      const q = p < 0.06 ? 0 : easeOut((p - 0.06)/0.16);
+      return {...mix(POSE.clap, POSE.ready, q), burst: Math.max(0, 1 - p/0.24), sc: p < 0.06 ? 1.06 : 1};
     }
-    if(nxt === 'T') return mix(POSE.ready, POSE.clap, ease(Math.max(0, (p - 0.3)/0.7)));
+    if(nxt === 'T'){                                             /* つぎが たん：ひらいて まつ → ちょっと ひいて → いっきに パン */
+      if(p < 0.72) return {...POSE.ready};
+      if(p < 0.84) return mix(POSE.ready, POSE.wind, easeOut((p - 0.72)/0.12));
+      return mix(POSE.wind, POSE.clap, Math.pow((p - 0.84)/0.16, 2));
+    }
     return {...POSE.ready};
   }
 

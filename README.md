@@ -4,6 +4,7 @@ Instagram「令和のピアノ教師」（@mika_ishikawa_piano）のプレゼン
 
 - ちょきちょき どれみ：https://mika280.github.io/presents/doremi.html
 - ドレミファソ よみあてっこ（オンラインレッスンの画面共有用）：https://mika280.github.io/presents/doremifaso.html
+- おんぷ なぞりがき（iPad で音楽記号をなぞる）：https://mika280.github.io/presents/nazorigaki.html
 
 レッスンで自由に使ってください。
 

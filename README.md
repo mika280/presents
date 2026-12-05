@@ -5,6 +5,7 @@ Instagram「令和のピアノ教師」（@mika_ishikawa_piano）のプレゼン
 - ちょきちょき どれみ：https://mika280.github.io/presents/doremi.html
 - ドレミファソ よみあてっこ（オンラインレッスンの画面共有用）：https://mika280.github.io/presents/doremifaso.html
 - おんぷ なぞりがき（iPad で音楽記号をなぞる）：https://mika280.github.io/presents/nazorigaki.html
+- たん うん てびょうし（手拍子で四分音符・四分休符のリズム。マイクかタップ）：https://mika280.github.io/presents/tebyoushi.html
 
 レッスンで自由に使ってください。
 

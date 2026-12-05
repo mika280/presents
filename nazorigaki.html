@@ -41,6 +41,80 @@ ruby rt{font-size:.5em;font-weight:700;color:var(--sub);letter-spacing:.04em}
 .tab .star{position:absolute;top:-6px;right:-4px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;
   font-size:14px;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.12);transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .tab.done .star{transform:scale(1)}
+.brandrow{display:flex;align-items:center;gap:12px;min-width:0}
+.homebtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;width:62px;min-height:62px;border-radius:16px;
+  background:var(--card);font-weight:900;font-size:13px;transition:transform .1s}
+.homebtn:active{transform:scale(.96)}
+.homebtn svg{width:26px;height:26px}
+
+/* ===== ホーム：記号を えらぶ（パステルの3色：記号＝ピンク・音符＝ミント・休符＝ラベンダー） ===== */
+.home{position:fixed;inset:0;z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:radial-gradient(circle at 8% 12%,#FFE3EC 0,transparent 28%),radial-gradient(circle at 92% 8%,#DFF4FF 0,transparent 30%),
+    radial-gradient(circle at 85% 92%,#ECE7FF 0,transparent 32%),radial-gradient(circle at 12% 95%,#DDF6EE 0,transparent 30%),#F7F5FC}
+.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.deco span{position:absolute;font-weight:900;line-height:1;opacity:.5;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px) rotate(8deg)}}
+.hwrap{position:relative;max-width:1240px;margin:0 auto;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;
+  padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.hhead{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.logo{margin:0;font-size:clamp(36px,6.2vw,74px);font-weight:900;line-height:1.1;letter-spacing:.02em;white-space:nowrap}
+.logo span{display:inline-block;text-shadow:0 4px 0 rgba(29,41,64,.10)}
+.logo span:nth-child(5n+1){color:#F06C98;transform:rotate(-6deg)}
+.logo span:nth-child(5n+2){color:#F5A623;transform:translateY(-4px) rotate(4deg)}
+.logo span:nth-child(5n+3){color:#22A889;transform:rotate(-3deg)}
+.logo span:nth-child(5n+4){color:#4C8DF0;transform:translateY(-3px) rotate(5deg)}
+.logo span:nth-child(5n){color:#8A6CE8;transform:rotate(-4deg)}
+.logo .sp{width:.4em}
+.bubble{position:relative;margin:4px 0 0;background:#fff;color:var(--ink);font-weight:900;font-size:clamp(15px,1.7vw,19px);line-height:1.5;
+  padding:8px 22px;border-radius:999px;box-shadow:0 4px 0 #E6E1F2}
+.bubble::before{content:"";position:absolute;left:50%;top:-8px;width:16px;height:16px;background:#fff;border-radius:3px;transform:translateX(-50%) rotate(45deg)}
+.hgroups{display:grid;grid-template-columns:2fr 4fr 2fr;gap:16px;margin-top:10px}
+.hgroup{--gc:#E8578A;--gm:#FFC4D6;--gs:#FFEFF4;background:#fff;border-radius:28px;padding:14px 14px 18px;display:grid;grid-template-rows:auto 1fr;gap:12px;
+  min-width:0;box-shadow:0 6px 0 var(--gm),0 14px 28px rgba(29,41,64,.06)}
+.hgroup.c1{--gc:#17977E;--gm:#B5EBDC;--gs:#EAFAF5}
+.hgroup.c2{--gc:#7059DE;--gm:#D6CDFF;--gs:#F3F0FF}
+.hgroup h2{justify-self:start;margin:0;display:inline-flex;align-items:center;gap:6px;background:var(--gc);color:#fff;font-size:19px;font-weight:900;
+  padding:6px 16px 4px;border-radius:999px}
+.hgroup h2 rt{font-size:10px;color:#fff;opacity:.9}
+.hgroup h2::before{content:"♪";font-size:16px}
+.hcards{display:grid;gap:12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.hcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:10px 8px 12px;border-radius:22px;
+  background:var(--gs);box-shadow:0 4px 0 var(--gm);min-width:0;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.hcard:hover{transform:translateY(-3px) rotate(-1deg)}
+.hcard:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gm)}
+.hcard svg{display:block;width:100%;max-width:120px;height:auto;aspect-ratio:1/1.25;background:#fff;border-radius:18px;padding:8px 6px;box-sizing:border-box}
+.hcard .nm{font-weight:900;font-size:clamp(15px,1.7vw,20px);line-height:1.25;text-align:center}
+.hcard .nm rt{font-size:9px}
+.hcard .sub{font-size:12px;font-weight:900;color:var(--gc);text-align:center;line-height:1.3}
+.hcard .star{position:absolute;top:-9px;right:-7px;width:34px;height:34px;border-radius:50%;background:#FFC21A;color:#fff;font-size:19px;
+  display:grid;place-items:center;border:3px solid #fff;box-sizing:border-box;box-shadow:0 2px 0 rgba(0,0,0,.12);transform:scale(0) rotate(-30deg);
+  transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.hcard.done .star{transform:scale(1) rotate(0)}
+.hnote{margin-bottom:auto;align-self:center;width:min(100%,900px)}
+.hnote summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto;width:max-content;max-width:100%;
+  background:#fff;border-radius:999px;padding:8px 20px;font-weight:900;font-size:15px;color:var(--sub);box-shadow:0 3px 0 #E6E1F2}
+.hnote summary::-webkit-details-marker{display:none}
+.hnote summary::after{content:"";width:8px;height:8px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.hnote[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.hnote-body{margin-top:12px;background:#fff;border-radius:22px;padding:14px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 28px;align-items:start;
+  border:2px dashed #E3DDF0}
+.hnote ul{margin:0;padding-left:1.2em;color:var(--sub);font-size:14px;font-weight:700;line-height:1.75}
+.hnote .group{min-width:150px}
+.hcredit{color:var(--sub);font-size:12px;font-weight:500;line-height:1.7;margin:0;text-align:center;opacity:.9}
+@media (max-aspect-ratio:1/1), (max-width:760px){
+  .hgroups{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"a c" "b b"}
+  .hgroup.c0{grid-area:a} .hgroup.c1{grid-area:b} .hgroup.c2{grid-area:c}
+  .hcard svg{max-width:110px}
+  .homebtn{flex-direction:row;width:auto;min-height:44px;padding:0 14px;gap:6px;font-size:15px}
+  .homebtn svg{width:22px;height:22px}
+}
+@media (max-width:560px){
+  .hgroups{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"}
+  .hcards{--n:2!important}
+  .hnote-body{grid-template-columns:minmax(0,1fr)}
+  .logo{font-size:34px}
+}
+@media (prefers-reduced-motion:reduce){.deco span{animation:none}.hcard{transition:none}}
 
 /* ===== 白いカード：左に説明・まんなかに なぞる場所・右にボタン ===== */
 .stage{background:var(--card);border-radius:24px;min-height:0;overflow:hidden;display:grid;
@@ -173,7 +247,10 @@ ruby rt{font-size:.5em;font-weight:700;color:var(--sub);letter-spacing:.04em}
 
 <div class="app" id="app">
   <header class="top">
-    <div class="brand"><span class="dot"></span>おんぷ なぞりがき</div>
+    <div class="brandrow">
+      <button class="homebtn" id="btnHome" type="button" aria-label="ホームに もどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5.2v-5.8H9.2V21H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>ホーム</button>
+      <div class="brand"><span class="dot"></span>おんぷ なぞりがき</div>
+    </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="なぞる きごう"></nav>
   </header>
 
@@ -244,6 +321,37 @@ ruby rt{font-size:.5em;font-weight:700;color:var(--sub);letter-spacing:.04em}
     </section>
   </main>
 </div>
+
+<!-- ホーム：はじめに 出る。記号を えらんで なぞる画面へ -->
+<section class="home" id="home" aria-label="ホーム">
+  <div class="deco" aria-hidden="true"><span style="left:4%;top:10%;font-size:34px;color:#F06C98;animation-delay:-0s">♪</span><span style="left:90%;top:14%;font-size:40px;color:#4C8DF0;animation-delay:-1.2s">♫</span><span style="left:16%;top:46%;font-size:22px;color:#FFC21A;animation-delay:-2.1s">★</span><span style="left:95%;top:52%;font-size:32px;color:#22A889;animation-delay:-0.6s">♩</span><span style="left:6%;top:84%;font-size:30px;color:#8A6CE8;animation-delay:-1.8s">♪</span><span style="left:86%;top:88%;font-size:26px;color:#F5A623;animation-delay:-0.3s">★</span><span style="left:72%;top:6%;font-size:26px;color:#F06C98;animation-delay:-2.6s">♫</span><span style="left:30%;top:4%;font-size:24px;color:#8A6CE8;animation-delay:-1.5s">♩</span></div>
+  <div class="hwrap">
+    <header class="hhead">
+      <h1 class="logo" aria-label="おんぷ なぞりがき"><span>お</span><span>ん</span><span>ぷ</span><span class="sp"></span><span>な</span><span>ぞ</span><span>り</span><span>が</span><span>き</span></h1>
+      <p class="bubble">わくの 中を なぞって かこう。はみださずに かけたら ピンポーン！</p>
+    </header>
+    <div class="hgroups" id="hgroups"></div>
+    <details class="hnote">
+      <summary>せんせいへ（つかいかた・せってい）</summary>
+      <div class="hnote-body">
+      <ul>
+        <li>書き順どおりに わくの中を なぞります。はみ出したり 逆に すすむと「ぶぶっ」と鳴って、その1かくだけ やりなおし。指を はなしても 続きから書けます。</li>
+        <li>「おてほん」を押すと、ペンが 書き順どおりに 動いて見せます。</li>
+        <li>ト音記号・ヘ音記号・休符は「ごせん あり」にすると、線に ぴったりつける ★ポイントが 出ます（音符は いつも 五線なし）。</li>
+        <li>わくの ふとさ・ペンの いろ・おとは、なぞる画面の 右（縦向きは「せってい」）で 変えられます。できた記号には ★が つきます。</li>
+      </ul>
+      <div class="group">
+        <span class="lbl">ごせん</span>
+        <div class="chips">
+          <button class="opt" type="button" data-staff="0">なし</button>
+          <button class="opt" type="button" data-staff="1">あり</button>
+        </div>
+      </div>
+      </div>
+    </details>
+    <p class="hcredit">このアプリは 石川美華（@mika_ishikawa_piano）が作りました。レッスンで自由に使ってください。再配布・販売はご遠慮ください。　© 2026 石川美華</p>
+  </div>
+</section>
 
 <!-- 線の長さを測るための見えない SVG -->
 <svg id="measure" width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true"></svg>
@@ -458,25 +566,63 @@ ruby rt{font-size:.5em;font-weight:700;color:var(--sub);letter-spacing:.04em}
 
   function setMsg(t, cls = ''){ const m = $('msg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
 
+  /* 記号の小さな絵（よこ aw：たて ah） */
+  function symIcon(sym, aw, ah, pd, col = '#1D2940'){
+    prep(sym);
+    const {x0,y0,x1,y1} = sym.box, w = x1-x0+pd*2, h = y1-y0+pd*2, sz = Math.max(w, h*aw/ah);
+    const cx = (x0+x1)/2, cy = (y0+y1)/2, vh = sz*ah/aw;
+    let inner = sym.strokes.filter(st => st.d).map(st => `<path d="${st.d}" fill="none" stroke="${col}" stroke-width="${sz*0.07*(st.thick||1)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    sym.strokes.forEach(st => { if(st.paint) inner += `<path d="${ell(st.paint)}" fill="${col}"/>`;
+      if(st.dot) inner += `<circle cx="${st.dot.x}" cy="${st.dot.y}" r="${st.dot.r*1.3}" fill="${col}"/>`; });
+    if(sym.ball){ const e = sym.ball === 'start' ? sym.strokes[0].pts[0] : sym.strokes[0].pts.at(-1); inner += `<circle cx="${e.x}" cy="${e.y}" r="${sz*0.06*(sym.ballR||1)}" fill="${col}"/>`; }
+    return `<svg viewBox="${cx-sz/2} ${cy-vh/2} ${sz} ${vh}" aria-hidden="true">${inner}</svg>`;
+  }
   function buildTabs(){
     const tabs = $('tabs'); tabs.innerHTML = '';
     SYMS.forEach((sym, i) => {
-      prep(sym);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tab'; b.id = 'tab-' + sym.id;
       b.setAttribute('role','tab'); b.setAttribute('aria-label', sym.short);
-      const {x0,y0,x1,y1} = sym.box, pd = 26, w = x1-x0+pd*2, h = y1-y0+pd*2, sz = Math.max(w, h*44/52);
-      const cx = (x0+x1)/2, cy = (y0+y1)/2, vh = sz*52/44;
-      let inner = sym.strokes.filter(st => st.d).map(st => `<path d="${st.d}" fill="none" stroke="#1D2940" stroke-width="${sz*0.07*(st.thick||1)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-      sym.strokes.forEach(st => { if(st.paint) inner += `<path d="${ell(st.paint)}" fill="#1D2940"/>`;
-        if(st.dot) inner += `<circle cx="${st.dot.x}" cy="${st.dot.y}" r="${st.dot.r*1.3}" fill="#1D2940"/>`; });
-      if(sym.ball){ const e = sym.ball === 'start' ? sym.strokes[0].pts[0] : sym.strokes[0].pts.at(-1); inner += `<circle cx="${e.x}" cy="${e.y}" r="${sz*0.06*(sym.ballR||1)}" fill="#1D2940"/>`; }
-      b.innerHTML = `<svg viewBox="${cx-sz/2} ${cy-vh/2} ${sz} ${vh}" aria-hidden="true">${inner}</svg><span class="nm">${sym.name}</span><span class="star" aria-hidden="true">★</span>`;
+      b.innerHTML = symIcon(sym, 44, 52, 26) + `<span class="nm">${sym.name}</span><span class="star" aria-hidden="true">★</span>`;
       b.addEventListener('click', () => { if(S.sym !== i){ S.sym = i; save(); start(); } });
       tabs.appendChild(b);
     });
   }
   function refreshTabs(){
     SYMS.forEach((sym, i) => { const b = $('tab-' + sym.id); b.setAttribute('aria-selected', String(i === S.sym)); b.classList.toggle('done', done.has(sym.id)); });
+    refreshHome();
+  }
+
+  /* ===== ホーム ===== */
+  const HGROUPS = [
+    ['<ruby>記号<rt>きごう</rt></ruby>', ['gclef','f']],
+    ['<ruby>音符<rt>おんぷ</rt></ruby>', ['q','h','e','e2']],
+    ['<ruby>休符<rt>きゅうふ</rt></ruby>', ['r','r8']],
+  ];
+  const ICOL = ['#C93F70','#127F6A','#5B45C8'];   /* ホームの絵の色（ピンク・ミント・ラベンダーの こい色） */
+  let homeOn = true;
+  function buildHome(){
+    const box = $('hgroups'); box.innerHTML = '';
+    HGROUPS.forEach(([label, ids], gi) => {
+      const g = document.createElement('section'); g.className = 'hgroup c' + gi;
+      g.innerHTML = `<h2>${label}</h2>`;
+      const cards = document.createElement('div'); cards.className = 'hcards'; cards.style.setProperty('--n', ids.length);
+      ids.forEach(id => {
+        const i = SYMS.findIndex(s => s.id === id); if(i < 0) return;
+        const sym = SYMS[i], b = document.createElement('button');
+        b.type = 'button'; b.className = 'hcard'; b.id = 'home-' + id; b.setAttribute('aria-label', sym.short);
+        b.innerHTML = symIcon(sym, 100, 125, 30, ICOL[gi]) + `<span class="nm">${sym.name}</span><span class="sub">${sym.chip}</span><span class="star" aria-hidden="true">★</span>`;
+        b.addEventListener('click', () => { S.sym = i; save(); showHome(false); start(); });
+        cards.appendChild(b);
+      });
+      g.appendChild(cards); box.appendChild(g);
+    });
+  }
+  function refreshHome(){ SYMS.forEach(sym => { const b = $('home-' + sym.id); if(b) b.classList.toggle('done', done.has(sym.id)); }); }
+  function showHome(on){
+    homeOn = on;
+    $('home').hidden = !on;
+    $('app').inert = on;
+    if(on){ stopDemo(); openSet(false); refreshHome(); $('home').scrollTop = 0; }
   }
   function refreshOpts(){
     document.querySelectorAll('[data-lane]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lane === S.lane)));
@@ -916,6 +1062,7 @@ ruby rt{font-size:.5em;font-weight:700;color:var(--sub);letter-spacing:.04em}
   $('btnSetClose').addEventListener('click', () => openSet(false));
   $('backdrop').addEventListener('click', () => openSet(false));
   $('btnReset').addEventListener('click', start);
+  $('btnHome').addEventListener('click', () => showHome(true));
   $('btnNext').addEventListener('click', () => { S.sym = (S.sym + 1) % SYMS.length; save(); start(); });
   document.querySelectorAll('[data-lane]').forEach(b => b.addEventListener('click', () => { S.lane = b.dataset.lane; save(); start(); }));
   document.querySelectorAll('[data-staff]').forEach(b => b.addEventListener('click', () => { S.staff = b.dataset.staff === '1'; save(); start(); }));
@@ -934,9 +1081,10 @@ ruby rt{font-size:.5em;font-weight:700;color:var(--sub);letter-spacing:.04em}
     if(data && data.S) Object.assign(S, data.S);
     if(S.sym >= SYMS.length) S.sym = 0;
     if(!LANES[S.lane]) S.lane = 'normal';
-    buildTabs(); start();
+    buildTabs(); buildHome(); start();
+    showHome(!(data && data.home === false));   /* はじめは ホーム（公開しなおしたときは いまの画面のまま） */
   }
-  window.claude?.hot?.snapshot?.(() => ({S}));
+  window.claude?.hot?.snapshot?.(() => ({S, home: homeOn}));
   if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
 })();
 </script>

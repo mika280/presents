@@ -54,10 +54,12 @@ svg text{font-family:var(--font)}
 
 /* ===== ホーム ===== */
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;min-height:0}
-.card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:4px;padding:16px 16px 18px;border-radius:28px;background:var(--card);
-  box-shadow:0 4px 0 rgba(29,41,64,.10);transition:transform .12s;min-height:0;text-align:center}
+/* iPad の Safari は ボタンの中の「のこりの高さ いっぱい（%）」が きかず、絵が 文字に かぶるので、
+   絵の高さは 画面の高さから じかに きめる（カードの そとには はみださない） */
+.card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 16px 16px;border-radius:28px;background:var(--card);
+  box-shadow:0 4px 0 rgba(29,41,64,.10);transition:transform .12s;min-height:0;text-align:center;overflow:hidden}
 .card:active{transform:scale(.98)}
-.card .art{width:100%;height:100%;max-height:200px;min-height:0}
+.card .art{display:block;flex:none;width:100%;height:clamp(52px,calc(50vh - 225px),190px);height:clamp(52px,calc(50dvh - 225px),190px)}
 .card b{font-size:clamp(22px,2.8vw,32px);font-weight:900}
 .card small{font-size:clamp(13px,1.5vw,16px);color:var(--sub);font-weight:700}
 .card .num{position:absolute;top:14px;left:16px;width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:900;font-size:22px}
@@ -158,7 +160,8 @@ svg text{font-family:var(--font)}
 .sheet .note{margin:0;color:var(--sub);font-size:14px;font-weight:700;line-height:1.6}
 .sheet .big{justify-self:center}
 @media (max-width:640px){.sheet .row{grid-template-columns:1fr}}
-@media (orientation:portrait){.cards{grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr))}.card .art{max-height:120px}}
+@media (orientation:portrait){.cards{grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr))}
+  .card .art{height:clamp(44px,calc(25vh - 150px),120px);height:clamp(44px,calc(25dvh - 150px),120px)}}
 </style>
 </head>
 <body>

@@ -90,7 +90,23 @@ svg text{font-family:var(--font)}
 .ans .w small{font-size:min(18px,2.6vh);color:var(--sub);font-weight:700}
 .ans.up{background:linear-gradient(#E3F2FF,#F5FAFF)}
 .ans.dn{background:linear-gradient(#F5FAEC,#E6F2D5)}
-.quiz.wait .ans{opacity:.45;pointer-events:none}
+.quiz.wait .ans{opacity:.45}
+/* 聞きおわったら 上下の 答えボタンが こうたいに ふくらんで、👆 が 「ここを おしてね」 */
+.ans .hand{position:absolute;right:14%;bottom:-4px;font-size:min(54px,8vh);line-height:1;opacity:0;pointer-events:none}
+.quiz.ready .ans{animation:wake 1.6s ease-in-out infinite}
+.quiz.ready .ans .hand{animation:tapHand 1.6s ease-in-out infinite}
+.quiz.ready .ans.dn,.quiz.ready .ans.dn .hand{animation-delay:.8s}
+@keyframes wake{0%,55%,100%{transform:none;box-shadow:0 4px 0 rgba(29,41,64,.12)}25%{transform:scale(1.025);box-shadow:0 0 0 6px var(--accent),0 4px 0 rgba(29,41,64,.12)}}
+@keyframes tapHand{0%,55%,100%{opacity:0;transform:translateY(12px)}12%{opacity:1;transform:translateY(0)}24%{opacity:1;transform:translateY(-10px)}36%{opacity:1;transform:translateY(0)}}
+/* 聞いたあとの ▶ は 小さく 白く（主役は 上下の 答えボタン） */
+.quiz.ready .playbtn .circle{width:min(84px,12vh);height:min(84px,12vh);background:#fff;color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
+.quiz.ready .playbtn .lbl{font-size:min(17px,2.6vh)}
+.playbtn.nudge .circle{animation:nudge .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nudge{30%{transform:scale(1.18) translateY(-8px)}}
+/* 答える前は まんなかを ▶ だけに（鍵盤・鳥・カエルは 答え合わせで 出す） */
+#svg3 .pre-hide{transition:opacity .4s}
+#svg3.pre .pre-hide{opacity:0}
+.msg.ask{color:var(--ink)}
 .ans.ok{box-shadow:0 0 0 6px var(--go),0 4px 0 rgba(29,41,64,.12)}
 .ans.ng{animation:shake .4s}
 .ans.right{box-shadow:0 0 0 6px var(--accent),0 4px 0 rgba(29,41,64,.12);animation:glow 1s ease-in-out 2}
@@ -247,6 +263,7 @@ svg text{font-family:var(--font)}
       <svg class="ic" viewBox="-50 -50 100 100" data-icon="hi"></svg>
       <span class="arw">⬆</span>
       <span class="w"><b data-q="hi"></b><small data-qs="hi"></small></span>
+      <span class="hand emo" aria-hidden="true">👆</span>
     </button>
     <div class="stage" id="stage3">
       <svg id="svg3" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid meet"></svg>
@@ -269,6 +286,7 @@ svg text{font-family:var(--font)}
       <svg class="ic" viewBox="-50 -50 100 100" data-icon="lo"></svg>
       <span class="arw">⬇</span>
       <span class="w"><b data-q="lo"></b><small data-qs="lo"></small></span>
+      <span class="hand emo" aria-hidden="true">👆</span>
     </button>
   </div>
   <div class="lvrow"><span>むずかしさ</span><div class="seg" id="qLevel"></div></div>
@@ -642,12 +660,12 @@ const svg3 = $('#svg3'), quiz = $('#quiz');
    答えのあと 同じ音を 同じ色・同じ番号で 同時に 光らせて、
    「がくふでは 右下へ さがる」＝「ピアノでは 左へ さがる」を つなげる */
 svg3.innerHTML = sceneBG('s3', 800, 420, 236) + `
-  <rect x="-800" y="242" width="2400" height="600" fill="#F3F6FB"/>
-  <g transform="translate(740,52)"><g class="bnc q-hi"><g data-icon="hi" transform="scale(.6)"></g></g></g>
-  <g transform="translate(58,196)"><g class="bnc q-lo"><g data-icon="lo" transform="scale(.6)"></g></g></g>
+  <rect class="pre-hide" x="-800" y="242" width="2400" height="600" fill="#F3F6FB"/>
+  <g class="pre-hide" transform="translate(740,52)"><g class="bnc q-hi"><g data-icon="hi" transform="scale(.6)"></g></g></g>
+  <g class="pre-hide" transform="translate(58,196)"><g class="bnc q-lo"><g data-icon="lo" transform="scale(.6)"></g></g></g>
   <g class="qpath"></g>
-  <g class="kb"></g>
-  <g class="kbarrow"></g>
+  <g class="kb pre-hide"></g>
+  <g class="kbarrow pre-hide"></g>
   <g class="qchr" opacity="0"><g class="qchrS">${CHAR}</g></g>
   <g class="bubbles"></g>`;
 const qpath = svg3.querySelector('.qpath'), qchr = svg3.querySelector('.qchr'), kb = svg3.querySelector('.kb'), kbArrow = svg3.querySelector('.kbarrow');
@@ -782,18 +800,26 @@ function nextQ(){
   qpath.innerHTML = ''; qchr.setAttribute('opacity', 0); svg3.querySelector('.bubbles').innerHTML = '';
   buildKeys();
   $$('.ans').forEach(b => { b.classList.remove('ok','ng','right'); b.querySelector('.mark')?.remove(); });
-  quiz.classList.add('wait');
+  quiz.classList.add('wait'); quiz.classList.remove('ready'); svg3.classList.add('pre');
   $('#playBtn').hidden = false; $('#playLbl').textContent = 'きいてね'; $('#after').hidden = true; $('#qMsg').hidden = true;
 }
 $('#playBtn').addEventListener('click', () => {
   ac();
   const pb = $('#playBtn'), dur = playQ(false);
-  pb.classList.add('playing');
-  Q.timers.push(setTimeout(() => { pb.classList.remove('playing'); Q.heard = true; quiz.classList.remove('wait'); $('#playLbl').textContent = 'もういちど きく'; }, dur*1000));
+  pb.classList.add('playing'); quiz.classList.remove('ready');
+  Q.timers.push(setTimeout(() => {
+    pb.classList.remove('playing'); Q.heard = true;
+    quiz.classList.remove('wait'); quiz.classList.add('ready');
+    $('#playLbl').textContent = 'もういちど きく';
+    const msg = $('#qMsg'); msg.textContent = 'どっちかな？'; msg.className = 'msg ask'; msg.hidden = !cfg.moji;
+  }, dur*1000));
 });
 function answer(which){
-  if(!Q.heard || Q.answered) return;
+  if(Q.answered) return;
+  /* 聞く前に おしたら ▶ が はねて 「さきに きいてね」 */
+  if(!Q.heard){ const pb = $('#playBtn'); pb.classList.remove('nudge'); void pb.offsetWidth; pb.classList.add('nudge'); return; }
   Q.answered = true;
+  quiz.classList.remove('ready'); svg3.classList.remove('pre');
   const ok = which === Q.cur.ans, btn = $(`.ans[data-a="${which}"]`), right = $(`.ans[data-a="${Q.cur.ans}"]`);
   const S = SETS[cfg.set], reg = Q.type === 'reg';
   const word = Q.cur.ans === 'hi' ? (reg ? 'たかい おと' : 'あがった') : (reg ? 'ひくい おと' : 'さがった');

@@ -82,14 +82,18 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--good);border-radius:99px;transition:width .06s linear}
 .meter.flash{box-shadow:inset 0 0 0 3px var(--ball)}
 .msg{display:grid;gap:2px;justify-items:center;text-align:center;background:var(--soft,var(--tan-soft));border:4px solid var(--c,var(--tan));border-radius:24px;padding:10px 18px}
-.msg .m1{font-weight:900;font-size:clamp(19px,3.2vh,28px);line-height:1.35}
+.msg .m1{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;font-weight:900;font-size:clamp(19px,3.2vh,28px);line-height:1.35}
 .msg .m2{font-weight:700;color:var(--sub);font-size:clamp(14px,2.2vh,18px);min-height:1.3em;line-height:1.4}
 .stage{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden;background:var(--field);border-radius:28px;box-shadow:inset 0 0 0 3px var(--line);touch-action:none}
 .stage.tapmode{cursor:pointer}
+.stage{align-content:center}
+.hands{display:block;width:calc(var(--cw)*2.9);height:calc(var(--cw)*1.45);margin-top:calc(var(--cw)*.02);overflow:visible;pointer-events:none}
+.hero .say svg{display:block;width:96px;height:46px;margin:0 auto 2px;overflow:visible}
 .track{position:relative;padding:calc(var(--cw)*1.15) calc(var(--cw)*.95) 0}
 .cards{display:flex;align-items:stretch;gap:calc(var(--cw)*.18)}
 .stage.two .cards{flex-wrap:wrap;width:calc(var(--cw)*4.54);row-gap:calc(var(--cw)*1.15)}
 .stage.two .bar{display:none}
+.stage.two .hands{width:calc(var(--cw)*3.7);height:calc(var(--cw)*1.85)}
 .bar{width:max(4px,calc(var(--cw)*.05));background:var(--ink);border-radius:2px;margin:calc(var(--cw)*.1) calc(var(--cw)*.04)}
 .card{--c:var(--tan);--soft:var(--tan-soft);width:var(--cw);box-sizing:border-box;display:grid;justify-items:center;align-content:start;background:#fff;
   border-radius:calc(var(--cw)*.2);padding:calc(var(--cw)*.1) 0 calc(var(--cw)*.04);box-shadow:0 5px 0 var(--line),inset 0 0 0 4px var(--c);transition:transform .07s,box-shadow .07s,background .07s}
@@ -134,6 +138,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   .lvcard .no{grid-row:span 3}
   .lvcard .mini{justify-content:flex-start}
   .top .chip{display:none}
+  .msg{padding:8px 12px;border-radius:20px}
+  .msg .m1{font-size:19px}
+  .msg .m2{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){
   .count.cnt,.card.hit,.pop{animation-duration:.01s}
@@ -145,7 +152,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   <div class="homein">
     <h1 class="htitle" id="htitle">たん うん てびょうし</h1>
     <div class="hero" id="hero"></div>
-    <p class="lead">ボールが <b class="kt">たん</b> に のったら てを <b>パン！</b><br><b class="ku">うん</b> の ときは おやすみ。たたかないよ。</p>
+    <p class="lead">ボールが <b class="kt">たん</b> に のったら てを <b>パン！</b><br><b class="ku">うん</b> の ときは りょうてを <b>グー</b>。たたかないよ。</p>
     <div class="modesw" role="group" aria-label="たたきかた">
       <button class="modebtn" id="modeMic" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21"/></svg>てで パン（マイク）</button>
@@ -201,6 +208,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   <div class="msg" id="msg"><div class="m1" id="m1"></div><div class="m2" id="m2"></div></div>
   <div class="stage" id="stage">
     <div class="track" id="track"><div class="cards" id="cards"></div><div class="ball" id="ball"></div></div>
+    <svg class="hands" id="hands" viewBox="0 -14 320 164" aria-hidden="true"></svg>
     <div class="count" id="count"></div>
     <div class="taphint" id="taphint" hidden>がめんの どこでも タップで パン！</div>
   </div>
@@ -250,6 +258,79 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   function cardHTML(ch, i){
     const t = ch === 'T';
     return `<div class="card${t?'':' r'}" data-i="${i}">${t?NOTE_SVG:REST_SVG}<span class="lb">${t?'たん':'うん'}</span><span class="res"></span></div>`;
+  }
+
+  /* ───── て の え（たん＝りょうてで パン、うん＝りょうてを グー） ─────
+     1つの て は 100×120 の なかに かく（右手・てのひらが こちら・てくびが 下）。左手は かがみうつし */
+  const SKIN = '#FFDDBF', INK = '#22313F', CUFF = '#EE7A22';
+  const L = (x1,y1,x2,y2,w,c) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const OPEN_PARTS = (w0, c, rc) => L(36,60,36,22,10.5+w0,c) + L(46,60,46,14,10.5+w0,c) + L(55.5,60,55.5,17,10.5+w0,c) + L(64.5,62,64.5,28,10.5+w0,c)
+    + L(35,84,23,61,12+w0,c) + `<rect x="30.5" y="44" width="39" height="60" rx="13" fill="${c}" ${w0 ? `stroke="${c}" stroke-width="${w0}"` : ''}/>`;
+  const FIST_PARTS = (w0, c) => `<rect x="27" y="46" width="46" height="56" rx="17" fill="${c}" ${w0 ? `stroke="${c}" stroke-width="${w0}"` : ''}/>`
+    + [33,44,55,66].map(x => `<circle cx="${x}" cy="51" r="${7 + w0/2}" fill="${c}"/>`).join('');
+  const CUFF_SVG = `<rect x="27" y="100" width="46" height="20" rx="7" fill="${CUFF}" stroke="${INK}" stroke-width="4.5"/>`;
+  const OPEN_HAND = OPEN_PARTS(9, INK) + OPEN_PARTS(0, SKIN)
+    + L(41,27,41,44,2.6,INK) + L(50.8,21,50.8,44,2.6,INK) + L(60,27,60,46,2.6,INK) + CUFF_SVG;
+  const FIST_HAND = FIST_PARTS(9, INK) + FIST_PARTS(0, SKIN)
+    + L(38.5,47,38.5,64,2.6,INK) + L(49.5,47,49.5,64,2.6,INK) + L(60.5,47,60.5,64,2.6,INK)
+    + `<path d="M31 67 Q50 73 69 67" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
+    + L(31,80,55,73,20,INK) + L(31,80,55,73,11.5,SKIN) + CUFF_SVG;
+  const POSE = {ready:{sep:74, a:-5}, clap:{sep:30, a:17}, fist:{sep:62, a:0}};
+  const handT = (side, sep, a, dy=0, sc=1) => side > 0
+    ? `translate(${160 + sep} ${146 + dy}) rotate(${-a}) scale(${sc}) translate(-50 -120)`
+    : `translate(${160 - sep} ${146 + dy}) rotate(${a}) scale(${-sc} ${sc}) translate(-50 -120)`;
+  function burstSVG(id){
+    const rays = [[-62,-4],[-44,-30],[-14,-42],[14,-42],[44,-30],[62,-4]].map(([x,y]) => {
+      const k = Math.hypot(x,y); return L(160 + x*0.55, 44 + y*0.55, 160 + x*0.55 + x/k*16, 44 + y*0.55 + y/k*16, 5, 'var(--ball)'); }).join('');
+    return `<g ${id ? `id="${id}"` : ''} style="transform-origin:160px 40px">${rays}<text x="160" y="-2" text-anchor="middle" font-size="26" font-weight="900" fill="var(--tan)" font-family="inherit">パン！</text></g>`;
+  }
+  /* うごく て（ゲーム） */
+  function handsLive(){
+    return `<text id="unLab" x="160" y="50" text-anchor="middle" font-size="24" font-weight="900" fill="var(--un)" font-family="inherit" opacity="0">グー</text>`
+      + burstSVG('burst')
+      + [-1, 1].map(sd => `<g id="h${sd > 0 ? 'R' : 'L'}"><g class="op">${OPEN_HAND}</g><g class="fs" style="display:none">${FIST_HAND}</g></g>`).join('');
+  }
+  /* とまった て（ホームの みほん） */
+  function handsStatic(kind){
+    const P = POSE[kind], hand = kind === 'fist' ? FIST_HAND : OPEN_HAND;
+    return `<svg viewBox="0 -14 320 164" aria-hidden="true">${kind === 'clap' ? burstSVG('').replace('パン！','') : ''}${[-1,1].map(sd => `<g transform="${handT(sd, P.sep, P.a)}">${hand}</g>`).join('')}</svg>`;
+  }
+  let handEls = null;
+  function drawHands(P){
+    if(!handEls){
+      $('hands').innerHTML = handsLive();
+      handEls = {L: $('hL'), R: $('hR'), burst: $('burst'), un: $('unLab')};
+    }
+    const fist = !!P.fist;
+    [['L',-1],['R',1]].forEach(([k, sd]) => {
+      const g = handEls[k];
+      g.setAttribute('transform', handT(sd, P.sep, P.a, P.dy || 0, P.sc || 1));
+      g.children[0].style.display = fist ? 'none' : '';
+      g.children[1].style.display = fist ? '' : 'none';
+    });
+    const b = P.burst || 0;
+    handEls.burst.style.opacity = b;
+    handEls.burst.style.transform = `scale(${(0.8 + 0.35*(1 - b)).toFixed(3)})`;
+    handEls.un.setAttribute('opacity', fist ? 1 : 0);
+  }
+  const ease = q => q*q;
+  const easeOut = q => 1 - (1 - q)*(1 - q);
+  const mix = (A, B, q) => ({sep: A.sep + (B.sep - A.sep)*q, a: A.a + (B.a - A.a)*q});
+  /* s＝はくの いち（ボールと おなじ）。たん に むかって てが ちかづき、のった しゅんかんに パン。うん は のった しゅんかんに グー */
+  function poseAt(s){
+    const P = S.pattern, n = P.length;
+    if(s < -1){                                                  /* 1・2・3 の あいだ：かぞえに あわせて ちょっと はねる */
+      const f = ((s % 1) + 1) % 1; return {...POSE.ready, dy: -7*Math.pow(1 - f, 3)};
+    }
+    if(s >= n) return {...POSE.ready};
+    const seg = Math.floor(s), p = s - seg, cur = P[seg], nxt = P[seg + 1];
+    if(cur === 'R' && (p < 0.55 || nxt !== 'T')) return {...POSE.fist, fist: true, sc: p < 0.12 ? 1.1 - p*0.83 : 1};
+    if(cur === 'T' && p < 0.3){
+      const q = p < 0.1 ? 0 : easeOut((p - 0.1)/0.2);
+      return {...mix(POSE.clap, nxt === 'T' ? POSE.ready : POSE.ready, q), burst: Math.max(0, 1 - p/0.26)};
+    }
+    if(nxt === 'T') return mix(POSE.ready, POSE.clap, ease(Math.max(0, (p - 0.3)/0.7)));
+    return {...POSE.ready};
   }
 
   /* ───── レベル ───── */
@@ -474,10 +555,10 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     const st = $('stage'), n = S.pattern.length, bars = n > 4 ? 1 : 0;
     const W = st.clientWidth, H = st.clientHeight; if(!W || !H) return;
     const units = n + (n-1)*0.18 + bars*0.3 + 1.9;          /* カード＋すきま＋小せつ線＋左右（ボールの スタート） */
-    let cw = Math.min(170, (W*0.96)/units, (H*0.9)/3.35);
+    let cw = Math.min(170, (W*0.96)/units, (H*0.92)/5.0);
     const two = n > 4 && cw < 56;                             /* せまい がめんでは 2だんに */
     st.classList.toggle('two', two);
-    if(two) cw = Math.min(150, (W*0.96)/6.44, (H*0.9)/5.8);
+    if(two) cw = Math.min(150, (W*0.96)/6.44, (H*0.94)/8.4);
     cw = Math.max(36, cw);
     st.style.setProperty('--cw', cw.toFixed(1) + 'px');
   }
@@ -485,7 +566,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     const p = S.pattern; let h = '';
     for(let i=0;i<p.length;i++){ if(i === 4) h += '<span class="bar"></span>'; h += cardHTML(p[i], i); }
     $('cards').innerHTML = h;
-    layout(); placeBall(-1.6, 0);
+    layout(); placeBall(-1.6, 0); drawHands(POSE.ready);
   }
   function drawDots(){
     $('dots').innerHTML = S.qs.map((_, i) => `<span class="dot${S.okd[i]?' done':''}${i===S.qi?' now':''}"></span>`).join('');
@@ -524,7 +605,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     renderCards(); drawDots();
     $('nextBtn').hidden = true; $('playBtn').hidden = false; $('listenBtn').hidden = false;
     $('playBtn').disabled = false; $('listenBtn').disabled = false; $('playBtn').textContent = 'やってみる';
-    setMsg(`${S.qi+1}もんめ：たん で パン、うん は おやすみ`, 'まずは「きいてみる」で おてほんを きいてね');
+    setMsg(`${S.qi+1}もんめ：たん で パン、うん は グー`, 'まずは「きいてみる」で おてほんを きいてね');
   }
   function applyMode(){
     const mic = CFG.mode === 'mic';
@@ -557,7 +638,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
       if(kind === 'listen'){ tickAt(t, 'soft'); if(S.pattern[i] === 'T') clapAt(t); }
       else if(CFG.metro === 'always' && CFG.mode === 'tap') tickAt(t, 'soft');
     }
-    if(kind === 'listen') setMsg('おてほん', 'ボールが たん に のると パン！ うん は しーっ');
+    if(kind === 'listen') setMsg('おてほん', 'てと いっしょに パン！ うん は グー');
     else setMsg('1・2・3・はい で はじまるよ', CFG.mode === 'mic' ? 'ボールが たん に のったら てを パン！' : 'ボールが たん に のったら タップ！');
     loop();
   }
@@ -573,8 +654,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
         S.lastCount = k; const el = $('count');
         el.textContent = ['1','2','3','はい'][k]; el.classList.remove('cnt'); void el.offsetWidth; el.classList.add('cnt');
       }
-      if(h < S.t0) placeBall(-1.5, 0);
-      else placeBall(Math.min(s, n - 0.0001 + 0.6), null);
+      if(h < S.t0){ placeBall(-1.5, 0); drawHands(POSE.ready); }
+      else { placeBall(Math.min(s, n - 0.0001 + 0.6), null); drawHands(poseAt(s)); }
       cardEls().forEach((el, i) => el.classList.toggle('now', s >= i - 0.06 && s < i + 0.32));
       const endAt = S.phase === 'play' ? S.tEnd + 0.15 : S.tp + (n - 0.4)*b + 0.35;
       if(h > endAt){ S.raf = 0; finishRound(); return; }
@@ -637,7 +718,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   function finishRound(){
     const kind = S.phase;
     cardEls().forEach(el => el.classList.remove('now'));
-    placeBall(-1.5, 0);
+    placeBall(-1.5, 0); drawHands(POSE.ready);
     $('playBtn').disabled = false; $('listenBtn').disabled = false;
     if(kind === 'listen'){ S.phase = 'idle'; setMsg('こんどは じぶんで！', '「やってみる」を おしてね'); return; }
     S.phase = 'result';
@@ -652,8 +733,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
       $('nextBtn').hidden = false;
     } else {
       let a = 'おしい！', b = '';
-      if(J.total === 0) { a = CFG.mode === 'mic' ? 'パンが きこえなかったよ' : 'タップが なかったよ'; b = CFG.mode === 'mic' ? 'もっと おおきく パン！ きこえない ときは せんせいへ → マイクの かんど' : 'がめんの どこでも タップで パン！'; }
-      else if(J.restBad) b = 'うん で たたいちゃった。うんは おやすみだよ';
+      if(J.total === 0) { a = CFG.mode === 'mic' ? 'パンが きこえなかったよ' : 'タップが なかったよ'; b = CFG.mode === 'mic' ? 'きこえない ときは せんせいへ →「タイミングを あわせる」で パンを 4かい' : 'がめんの どこでも タップで パン！'; }
+      else if(J.restBad) b = 'うん で たたいちゃった。うんは グーで おやすみだよ';
       else if(J.missed) b = 'たたくのを わすれた たん が あるよ';
       else if(J.early >= J.late && J.early) b = 'ちょっと はやいよ。ボールが のってから パン！';
       else if(J.late) b = 'ちょっと おそいよ。ボールに あわせて パン！';
@@ -754,7 +835,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   function miniSVG(p){ return p.split('').map(ch => ch === 'T' ? NOTE_SVG : REST_SVG).join(''); }
   function drawHome(){
     $('htitle').innerHTML = [...'たん うん てびょうし'].map(ch => ch === ' ' ? '<span aria-hidden="true" style="display:inline-block;width:.4em"></span>' : `<span>${ch}</span>`).join('');
-    $('hero').innerHTML = `<div>${cardHTML('T',0)}<div class="say">パン！</div></div><div>${cardHTML('R',1)}<div class="say">しーっ</div></div>`;
+    $('hero').innerHTML = `<div>${cardHTML('T',0)}<div class="say">${handsStatic('clap')}パン！</div></div><div>${cardHTML('R',1)}<div class="say">${handsStatic('fist')}グー</div></div>`;
     $('levels').innerHTML = [1,2,3].map(lv => `<button class="lvcard" type="button" data-lv="${lv}" style="--c:${LV[lv].c}"><span class="no">${lv}</span><span class="nm">${LV[lv].name}</span><span class="mini">${miniSVG(LV[lv].sample)}</span><small>${LV[lv].sub}</small><span class="got">${best[lv] ? '★'.repeat(best[lv]) : ''}</span></button>`).join('');
     $('levels').querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => startLevel(+b.dataset.lv)));
     drawModeBtns(); drawSeg(); drawOffNote();
@@ -814,7 +895,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 
   /* たしかめ用（ページの うごきには かんけい なし） */
   window.__tb = {
-    S, CFG, judge, now: heardNow, hit: (t, src='tap') => onHit(t, src),
+    S, CFG, judge, now: heardNow, hit: (t, src='tap') => onHit(t, src), POSE, hands: P => drawHands(P), poseAt,
     log: [],
     async synth(rel, amp=0.7, kind='clap'){                                         /* マイクの かわりに ざらざら音を ながして、みつけた 時刻を くらべる */
       const c = audio(); if(!det) det = await makeDetector(); applySens();

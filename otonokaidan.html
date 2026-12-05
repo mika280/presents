@@ -68,7 +68,7 @@ svg text{font-family:var(--font)}
 /* ===== ② スライダー ===== */
 .morph{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
 .morph label{font-weight:900;font-size:18px}
-.morph input[type=range]{width:min(360px,40vw);height:44px;accent-color:var(--accent)}
+.morph input[type=range]{width:min(240px,22vw);height:44px;accent-color:var(--accent)}
 
 /* ===== ③ クイズ ===== */
 .seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
@@ -79,7 +79,7 @@ svg text{font-family:var(--font)}
 .stars{display:flex;gap:4px}
 .stars span{width:34px;height:34px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:20px;color:var(--line);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .stars span.on{color:var(--accent);transform:scale(1.15)}
-.quiz{display:grid;grid-template-rows:minmax(84px,1fr) minmax(0,2.3fr) minmax(84px,1fr);gap:12px;min-height:0}
+.quiz{display:grid;grid-template-rows:minmax(80px,.8fr) minmax(0,2.8fr) minmax(80px,.8fr);gap:12px;min-height:0}
 .ans{display:flex;align-items:center;justify-content:center;gap:18px;border-radius:26px;background:var(--card);box-shadow:0 4px 0 rgba(29,41,64,.12);
   font-weight:900;transition:transform .1s,background .2s,box-shadow .2s;min-height:0;position:relative}
 .ans:active{transform:translateY(2px)}
@@ -219,13 +219,14 @@ svg text{font-family:var(--font)}
   </div>
   <div class="stage"><svg id="svg2" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg></div>
   <div class="btns">
+    <button class="big" id="m2down"><span id="m2dA">↙</span> <span class="w">さがる</span></button>
     <div class="morph">
       <label for="morphRange">かいだん</label>
       <input id="morphRange" type="range" min="0" max="100" value="0">
       <label for="morphRange">ピアノ</label>
     </div>
     <button class="big primary" id="morphBtn">へんしん！</button>
-    <button class="big" id="m2play">♪ ならす</button>
+    <button class="big" id="m2up"><span class="w">あがる</span> <span id="m2uA">↗</span></button>
   </div>
 </div>
 
@@ -248,7 +249,7 @@ svg text{font-family:var(--font)}
       <span class="w"><b data-q="hi"></b><small data-qs="hi"></small></span>
     </button>
     <div class="stage" id="stage3">
-      <svg id="svg3" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <svg id="svg3" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="msg" id="qMsg" hidden></div>
       <button class="playbtn" id="playBtn">
         <span class="circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
@@ -602,7 +603,12 @@ $('#m1down').addEventListener('click', () => { ac(); S1.auto(-1); });
 /* ---------------- ② ---------------- */
 const S2 = makeStairs($('#svg2'), 's2');
 const range = $('#morphRange'), morphBtn = $('#morphBtn');
-function morphLabel(){ morphBtn.textContent = S2.f > .5 ? 'かいだんに もどる' : 'へんしん！'; }
+/* かいだん の ときは ↙↗、ピアノ の ときは ←→（ピアノで さがる＝ひだりへ） */
+function morphLabel(){
+  const p = S2.f > .5;
+  morphBtn.textContent = p ? 'かいだんに もどる' : 'へんしん！';
+  $('#m2dA').textContent = p ? '←' : '↙'; $('#m2uA').textContent = p ? '→' : '↗';
+}
 function tweenF(to, ms, done){
   const from = S2.f, t0 = performance.now();
   cancelAnimationFrame(S2.fraf);
@@ -621,7 +627,8 @@ morphBtn.addEventListener('click', () => {
   sweep(to ? 500 : 900, to ? 900 : 500, 0, 1.2, .08, 'triangle');
   tweenF(to, 2200, () => setTimeout(() => S2.auto(1), 300));
 });
-$('#m2play').addEventListener('click', () => { ac(); S2.auto(S2.cur >= 4 ? -1 : 1); });
+$('#m2up').addEventListener('click', () => { ac(); S2.auto(1); });
+$('#m2down').addEventListener('click', () => { ac(); S2.auto(-1); });
 
 /* ---------------- ③ きいて あてよう ---------------- */
 const DEG = [0,2,4,5,7,9,11];
@@ -631,13 +638,53 @@ const LV = {reg:['とおい','ふつう','ちかい'], dir:['すべりだい','5
 const Q = Object.assign({type:'dir', lv:{reg:0, dir:0}}, store.get('otonokaidan.quiz', {}), {stars:0, cur:null, heard:false, answered:false, timers:[], raf:0});
 const saveQ = () => store.set('otonokaidan.quiz', {type:Q.type, lv:Q.lv});
 const svg3 = $('#svg3'), quiz = $('#quiz');
-svg3.innerHTML = sceneBG('s3', 800, 300, 272) + `
-  <g transform="translate(736,56)"><g class="bnc q-hi"><g data-icon="hi" transform="scale(.66)"></g></g></g>
-  <g transform="translate(62,244)"><g class="bnc q-lo"><g data-icon="lo" transform="scale(.66)"></g></g></g>
+/* 上＝がくふ（よむ じゅんばんが 右へ すすむ）、下＝ピアノ（たかさが 右・左）。
+   答えのあと 同じ音を 同じ色・同じ番号で 同時に 光らせて、
+   「がくふでは 右下へ さがる」＝「ピアノでは 左へ さがる」を つなげる */
+svg3.innerHTML = sceneBG('s3', 800, 420, 236) + `
+  <rect x="-800" y="242" width="2400" height="600" fill="#F3F6FB"/>
+  <g transform="translate(740,52)"><g class="bnc q-hi"><g data-icon="hi" transform="scale(.6)"></g></g></g>
+  <g transform="translate(58,196)"><g class="bnc q-lo"><g data-icon="lo" transform="scale(.6)"></g></g></g>
   <g class="qpath"></g>
-  <g class="qchr" opacity="0"><g transform="scale(.82)">${CHAR}</g></g>
+  <g class="kb"></g>
+  <g class="kbarrow"></g>
+  <g class="qchr" opacity="0"><g class="qchrS">${CHAR}</g></g>
   <g class="bubbles"></g>`;
-const qpath = svg3.querySelector('.qpath'), qchr = svg3.querySelector('.qchr');
+const qpath = svg3.querySelector('.qpath'), qchr = svg3.querySelector('.qchr'), kb = svg3.querySelector('.kb'), kbArrow = svg3.querySelector('.kbarrow');
+const KB = {d0:7, d1:18, kw:48, x0:0}, KB_Y = 272, KB_H = 136;
+const badge = (x, y, n, r=12) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#1D2940"/><text x="${x}" y="${y+1}" font-size="${r*1.45}" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#fff">${n}</text></g>`;
+const keyX = d => KB.x0 + (d - KB.d0 + .5)*KB.kw;
+function buildKeys(){
+  const reg = Q.type === 'reg';
+  KB.d0 = reg ? 0 : 7; KB.d1 = reg ? 25 : 18;
+  const n = KB.d1 - KB.d0 + 1; KB.kw = reg ? 26 : 48; KB.x0 = 400 - n*KB.kw/2;
+  let s = '';
+  for(let d = KB.d0; d <= KB.d1; d++){
+    const x = KB.x0 + (d - KB.d0)*KB.kw;
+    s += `<rect class="wk" data-d="${d}" x="${x+1}" y="${KB_Y}" width="${KB.kw-2}" height="${KB_H}" rx="5" fill="#fff" stroke="#1D2940" stroke-width="2"/>`;
+  }
+  for(let d = KB.d0; d < KB.d1; d++){
+    if([0,1,3,4,5].includes(d % 7)){ const x = KB.x0 + (d - KB.d0 + 1)*KB.kw; s += `<rect x="${x - KB.kw*.3}" y="${KB_Y}" width="${KB.kw*.6}" height="${KB_H*.56}" rx="3" fill="#1D2940"/>`; }
+  }
+  kb.innerHTML = s + '<g class="kbmarks"></g>';
+  kbArrow.innerHTML = '';
+  svg3.querySelector('.qchrS').setAttribute('transform', `scale(${reg ? .5 : .66})`);
+}
+function lightKey(d, num){
+  const r = kb.querySelector(`.wk[data-d="${d}"]`); if(r) r.setAttribute('fill', d2c(d));
+  if(num) kb.querySelector('.kbmarks').insertAdjacentHTML('beforeend', badge(keyX(d), KB_Y + KB_H - 18, num, KB.kw < 40 ? 9 : 12));
+}
+function resetKeys(){ kb.querySelectorAll('.wk').forEach(r => r.setAttribute('fill', '#fff')); const m = kb.querySelector('.kbmarks'); if(m) m.innerHTML = ''; kbArrow.innerHTML = ''; }
+/* ピアノの うえに 「← さがる」「あがる →」の やじるし */
+function drawKbArrow(dA, dB){
+  if(dA === dB) return;
+  const xa = keyX(dA), xb = keyX(dB), y = 257, dir = Math.sign(xb - xa);
+  const word = dir > 0 ? 'あがる →' : '← さがる';
+  kbArrow.innerHTML = `<line x1="${xa}" y1="${y}" x2="${xb - dir*10}" y2="${y}" stroke="#F0A202" stroke-width="6" stroke-linecap="round"/>
+    <path d="M${xb - dir*16},${y-9} L${xb},${y} L${xb - dir*16},${y+9}" fill="none" stroke="#F0A202" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="mj"><rect x="${(xa+xb)/2 - 52}" y="${y-14}" width="104" height="28" rx="14" fill="#fff" stroke="#F0A202" stroke-width="3"/>
+    <text x="${(xa+xb)/2}" y="${y+1}" font-size="18" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#5A3A00">${word}</text></g>`;
+}
 
 function makeQ(){
   const up = Math.random() < .5, ans = up ? 'hi' : 'lo';
@@ -658,8 +705,8 @@ function layoutQ(q){
   const ds = q.notes, n = ds.length;
   let ys;
   /* 上のほうは 「ピンポーン」の 文字と かさならないよう y=100 まで */
-  if(Q.type === 'reg') ys = ds.map(d => lerp(250, 100, (d + 1)/27));
-  else { const lo = Math.min(...ds) - 1, hi = Math.max(...ds) + 1; ys = ds.map(d => lerp(245, 100, (d - lo)/(hi - lo))); }
+  if(Q.type === 'reg') ys = ds.map(d => lerp(212, 86, (d + 1)/27));
+  else { const lo = Math.min(...ds) - 1, hi = Math.max(...ds) + 1; ys = ds.map(d => lerp(204, 88, (d - lo)/(hi - lo))); }
   let xs;
   if(q.glide) xs = [220, 580];
   else if(Q.type === 'reg') xs = ds.map((_, k) => 400 + (k - (n-1)/2)*72);
@@ -678,33 +725,44 @@ function drawPath(q, pts){
     pts.forEach((p, k) => {
       if(k > 0){ const o = pts[k-1]; s += `<line class="seg${k}" opacity="0" x1="${o.x+26}" y1="${o.y}" x2="${p.x-26}" y2="${p.y}" stroke="#1D2940" stroke-opacity=".35" stroke-width="4" stroke-dasharray="6 8" stroke-linecap="round"/>`; }
       s += `<line class="seg${k}" opacity="0" x1="${p.x-28}" y1="${p.y}" x2="${p.x+28}" y2="${p.y}" stroke="${d2c(p.d)}" stroke-width="13" stroke-linecap="round"/>`;
+      /* あがる？さがる？ では 番号を つけて、下の ピアノの 番号と つなげる */
+      if(Q.type === 'dir') s += `<g class="seg${k}" opacity="0">${badge(p.x, p.y + 24, k + 1, 11)}</g>`;
     });
   }
   qpath.innerHTML = s;
 }
 const showSeg = k => qpath.querySelectorAll('.seg' + k).forEach(el => el.setAttribute('opacity', 1));
-function chrTo(x, y){ qchr.setAttribute('transform', `translate(${x},${y - 30})`); }
+/* キャラクターは ピアノの けんばんの うえを あるく */
+function chrOnKey(d){ qchr.setAttribute('transform', `translate(${keyX(d)},${KB_Y + 64})`); }
 function clearQTimers(){ Q.timers.forEach(clearTimeout); Q.timers = []; cancelAnimationFrame(Q.raf); }
 /* 音を ならす。withAnim なら 聞いた とおりに キャラクターが うごいて、かいだんが あらわれる */
 function playQ(withAnim){
   clearQTimers();
   const q = Q.cur, pts = withAnim ? layoutQ(q) : null;
-  if(withAnim){ drawPath(q, pts); qchr.setAttribute('opacity', 1); chrTo(pts[0].x, pts[0].y); }
+  const first = q.notes[0], lastD = q.notes[q.notes.length - 1];
+  if(withAnim){ drawPath(q, pts); resetKeys(); qchr.setAttribute('opacity', 1); chrOnKey(first); }
   if(q.glide){
-    const dur = 1.5; glide(d2m(q.notes[0]), d2m(q.notes[1]), 0, dur);
+    const dur = 1.5; glide(d2m(first), d2m(lastD), 0, dur);
     if(withAnim){
       showSeg(0);
-      const t0 = performance.now(), [a, b] = pts;
-      const step = now => { const k = clamp((now - t0)/(dur*1000), 0, 1); chrTo(lerp(a.x, b.x, k), lerp(a.y, b.y, k)); if(k < 1) Q.raf = requestAnimationFrame(step); };
+      const t0 = performance.now();
+      const step = now => {
+        const k = clamp((now - t0)/(dur*1000), 0, 1), d = Math.round(lerp(first, lastD, k));
+        lightKey(d); chrOnKey(d);
+        if(k < 1) Q.raf = requestAnimationFrame(step); else drawKbArrow(first, lastD);
+      };
       Q.raf = requestAnimationFrame(step);
     }
     return dur + .2;
   }
-  const gap = Q.type === 'reg' ? .36 : .48;
+  const gap = Q.type === 'reg' ? .36 : .52;
   q.notes.forEach((d, k) => {
     const lastN = k === q.notes.length - 1;
     note(d2m(d), k*gap, lastN ? .9 : .5, .2);
-    if(withAnim) Q.timers.push(setTimeout(() => { showSeg(k); chrTo(pts[k].x, pts[k].y); }, k*gap*1000));
+    if(withAnim) Q.timers.push(setTimeout(() => {
+      showSeg(k); lightKey(d, Q.type === 'dir' ? k + 1 : 0); chrOnKey(d);
+      if(lastN && Q.type === 'dir') drawKbArrow(first, lastD);
+    }, k*gap*1000));
   });
   return (q.notes.length - 1)*gap + .9;
 }
@@ -722,6 +780,7 @@ function nextQ(){
   clearQTimers();
   Q.cur = makeQ(); Q.heard = false; Q.answered = false;
   qpath.innerHTML = ''; qchr.setAttribute('opacity', 0); svg3.querySelector('.bubbles').innerHTML = '';
+  buildKeys();
   $$('.ans').forEach(b => { b.classList.remove('ok','ng','right'); b.querySelector('.mark')?.remove(); });
   quiz.classList.add('wait');
   $('#playBtn').hidden = false; $('#playLbl').textContent = 'きいてね'; $('#after').hidden = true; $('#qMsg').hidden = true;

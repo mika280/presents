@@ -39,6 +39,19 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .modebtn[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:0 4px 0 #0E161E}
 .note{margin:-6px 0 0;min-height:1.2em;color:var(--sub);font-weight:700;font-size:14px;text-align:center;line-height:1.6;max-width:560px}
 .note.warn{color:var(--miss)}
+.opts{display:grid;gap:10px;justify-items:center;width:100%}
+.optrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.optrow > b{font-weight:900;color:var(--sub);font-size:15px}
+.flowseg{justify-content:center}
+.flowseg button{background:#fff;font-size:16px;padding:10px 14px}
+.stepper{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:16px;padding:4px;box-shadow:inset 0 0 0 2px var(--line)}
+.stepper button{border:none;width:42px;height:42px;border-radius:12px;background:var(--bg);font-weight:900;font-size:24px;line-height:1;padding:0}
+.stepper button:disabled{opacity:.35}
+.stepper .spd{min-width:4.8em;text-align:center;font-weight:900;font-size:17px;line-height:1.15}
+.stepper .spd small{display:block;font-size:11.5px;color:var(--sub);font-weight:700}
+.top .stepper{padding:2px;border-radius:14px}
+.top .stepper button{width:36px;height:36px;font-size:21px}
+.top .stepper .spd{min-width:3.6em;font-size:15px}
 .levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
 .lvcard{border:none;background:#fff;border-radius:26px;padding:18px 12px 16px;display:grid;justify-items:center;gap:8px;text-align:center;
   box-shadow:0 6px 0 var(--line),inset 0 0 0 4px var(--c);transition:transform .08s,box-shadow .08s;min-width:0}
@@ -105,6 +118,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .res.g{color:var(--tan)} .res.o{color:var(--ball)} .res.x{color:var(--miss)} .res.ok{color:var(--good)}
 .card.now{transform:translateY(4px);box-shadow:0 1px 0 var(--line),inset 0 0 0 6px var(--c);background:var(--soft)}
 .card.hit{animation:hit .28s ease-out}
+.card.shake{animation:shake .4s ease-out}
+@keyframes shake{0%,100%{translate:0}20%{translate:-7px}40%{translate:7px}60%{translate:-5px}80%{translate:4px}}
 @keyframes hit{0%{background:var(--ball-soft)}100%{background:#fff}}
 .ball{position:absolute;left:0;top:0;width:calc(var(--cw)*.38);height:calc(var(--cw)*.38);margin:calc(var(--cw)*-.19) 0 0 calc(var(--cw)*-.19);border-radius:50%;
   background:radial-gradient(circle at 34% 30%,#FFC28A,var(--ball) 60%,#C85F12);box-shadow:0 3px 0 rgba(0,0,0,.12);will-change:transform;pointer-events:none;z-index:3}
@@ -143,7 +158,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   .msg .m2{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){
-  .count.cnt,.card.hit,.pop{animation-duration:.01s}
+  .count.cnt,.card.hit,.card.shake,.pop{animation-duration:.01s}
 }
 </style>
 
@@ -160,6 +175,16 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.8 1.8 0 0 1 3.6 0V11m0-1.5a1.8 1.8 0 0 1 3.6 0V12m0-1a1.8 1.8 0 0 1 3.6 0v4.5A6.5 6.5 0 0 1 13.3 22h-.6a6.5 6.5 0 0 1-5.2-2.6L4.3 15a1.9 1.9 0 0 1 2.9-2.4L9 14"/></svg>がめんを タップ</button>
     </div>
     <p class="note" id="modeNote"></p>
+    <div class="opts">
+      <div class="optrow"><b>すすみかた</b>
+        <div class="seg flowseg" id="flowSeg" role="group" aria-label="すすみかた">
+          <button type="button" data-flow="tempo">リズムに のって</button>
+          <button type="button" data-flow="step">ひとつずつ（まちがえたら とまる）</button>
+        </div></div>
+      <div class="optrow"><b>はやさ</b>
+        <span class="stepper"><button type="button" data-spd="-1" aria-label="おそく">−</button><span class="spd"><span class="spdv"></span><small class="spdw"></small></span><button type="button" data-spd="1" aria-label="はやく">＋</button></span></div>
+      <p class="note" id="flowNote"></p>
+    </div>
     <div class="levels" id="levels"></div>
     <details class="teacher" id="teacher">
       <summary>せんせいへ（つかいかた・せってい）</summary>
@@ -168,13 +193,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
           <li>「きいてみる」で おてほん（パンの おと）を きかせます。</li>
           <li>「やってみる」を おすと、ピッ・ピッ・ピッ・ピーで 4つ かぞえてから はじまります。ボールが たん に のった ときに たたきます。</li>
           <li>おわると カードの下に ◎（ぴったり）・○（できた）・はやい／おそい・×（たたかなかった／うんで たたいた）が でます。</li>
+          <li>「ひとつずつ」では、ボールが たん で とまって、パンするまで まちます。うん は 1はく まって すすみます。うんで たたくと とまって やりなおし。テンポに のる まえの れんしゅうに。</li>
         </ol>
-        <div class="row"><span>はやさ</span>
-          <div class="seg" id="bpmSeg">
-            <button type="button" data-bpm="60">ゆっくり（60）</button>
-            <button type="button" data-bpm="72">ふつう（72）</button>
-            <button type="button" data-bpm="88">はやめ（88）</button>
-          </div></div>
         <div class="row"><span>メトロノームの おと</span>
           <div class="seg" id="metroSeg">
             <button type="button" data-metro="count">はじめの 4つだけ</button>
@@ -201,6 +221,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     <span class="lvtag" id="lvTag"></span>
     <div class="dots" id="dots"></div>
     <span class="spacer"></span>
+    <span class="stepper" id="gameSpd"><button type="button" data-spd="-1" aria-label="おそく">−</button><span class="spd"><span class="spdv"></span></span><button type="button" data-spd="1" aria-label="はやく">＋</button></span>
     <span class="chip" id="modeChip"></span>
     <div class="meter" id="meter" hidden><i id="meterBar"></i></div>
     <button class="iconbtn" id="soundBtn" type="button" aria-label="おとの オン・オフ">🔊</button>
@@ -355,7 +376,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 
   /* ───── せってい（その端末に のこす） ───── */
   const KEY = 'tebyoushi-v1';
-  const CFG = {mode:'tap', bpm:72, metro:'count', sens:4, off:{tap:null, mic:null}};
+  const CFG = {mode:'tap', flow:'tempo', bpm:72, metro:'count', sens:4, off:{tap:null, mic:null}};
   let best = {1:0, 2:0, 3:0};
   try{ const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if(v.CFG) Object.assign(CFG, v.CFG, {off:Object.assign({tap:null, mic:null}, v.CFG.off || {})}); if(v.best) best = Object.assign(best, v.best); }catch(e){}
   const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({CFG, best})); }catch(e){} };
@@ -603,7 +624,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     loadQuestion();
   }
   function loadQuestion(){
-    stopLoop(); S.phase = 'idle';
+    stopLoop(); S.phase = 'idle'; drawSpeed();
     S.pattern = S.qs[S.qi];
     renderCards(); drawDots();
     $('nextBtn').hidden = true; $('playBtn').hidden = false; $('listenBtn').hidden = false;
@@ -612,7 +633,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   }
   function applyMode(){
     const mic = CFG.mode === 'mic';
-    $('modeChip').textContent = mic ? 'てで パン（マイク）' : 'タップ';
+    $('modeChip').textContent = (mic ? 'マイク' : 'タップ') + '・' + (CFG.flow === 'step' ? 'ひとつずつ' : 'リズム');
     $('meter').hidden = !mic;
     $('taphint').hidden = mic;
     $('stage').classList.toggle('tapmode', !mic);
@@ -620,17 +641,18 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 
   /* ───── おてほん／やってみる ───── */
   async function startRound(kind){
-    if(S.phase === 'listen' || S.phase === 'play') return;
+    if(S.phase === 'listen' || S.phase === 'play' || S.phase === 'step') return;
     const c = audio(); if(!c) return;
     if(kind === 'play' && CFG.mode === 'mic' && !micSrc){
       try{ await enableMic(); }
       catch(e){ CFG.mode = 'tap'; save(); applyMode(); drawModeBtns(); setMsg('マイクが つかえなかったので タップで あそぶよ', 'がめんの どこでも タップで パン！'); return; }
     }
     if(c.state !== 'running'){ try{ await c.resume(); }catch(e){} }
+    if(kind === 'play' && CFG.flow === 'step'){ beginStep(); return; }
     const n = S.pattern.length, beat = beatLen();
     S.beat = beat; S.hits = []; S.phase = kind; S.lastCount = -1;
     cardEls().forEach(el => { el.querySelector('.res').innerHTML = ''; el.classList.remove('now'); });
-    $('playBtn').disabled = true; $('listenBtn').disabled = true; $('nextBtn').hidden = true;
+    $('playBtn').disabled = true; $('listenBtn').disabled = true; $('nextBtn').hidden = true; drawSpeed();
     S.t0 = c.currentTime + 0.35;
     S.tp = S.t0 + 4*beat;
     const win = Math.min(0.34, beat*0.42);
@@ -670,6 +692,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   function onHit(tRaw, src, amp){
     if(src === 'mic') flashMeter();
     if(S.phase === 'calib'){ if(S.calib) S.calib.hits.push({t:tRaw, src}); return; }
+    if(S.phase === 'step'){ stepHit(src); return; }
     if(S.phase !== 'play') return;
     if(src !== CFG.mode) return;
     const t = tRaw - offsetOf(src), b = S.beat;
@@ -678,6 +701,95 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     if(src === 'tap') clapAt(ctx.currentTime, 0.5);
     const j = Math.max(0, Math.min(S.pattern.length - 1, Math.round((t - S.tp)/b)));
     const el = cardEls()[j]; if(el){ el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+  }
+
+  /* ───── ひとつずつ（まちがえたら とまる） ─────
+     ボールが カードに のって まつ。たん は パンしたら つぎへ。うん は 1はく しずかに まてたら つぎへ。
+     うん で たたくと とまって ×、もう 1はく まちなおし。じかんは performance.now（おとの じかんは つかわない） */
+  const nowS = () => performance.now()/1000;
+  const stepPrompt = () => CFG.mode === 'mic' ? 'たん で パン！ たたくまで まってるよ' : 'たん で タップ！ たたくまで まってるよ';
+  function beginStep(){
+    S.beat = beatLen(); S.phase = 'step'; S.mist = 0; S.clapT = -9; S.restBad = {};
+    cardEls().forEach(el => { el.querySelector('.res').innerHTML = ''; el.classList.remove('now'); });
+    $('playBtn').disabled = true; $('listenBtn').disabled = true; $('nextBtn').hidden = true; drawSpeed();
+    setMsg('ひとつずつ', stepPrompt());
+    tickAt(ctx.currentTime + 0.05, 'hai');
+    stepJump(0, 0.3);
+    stepLoop();
+  }
+  function stepJump(i, delay=0){
+    S.si = i; S.sst = 'jump';
+    S.sj = {from: i - 1, t0: nowS() + delay, dur: Math.max(0.3, Math.min(0.62, S.beat*0.6))};
+    cardEls().forEach(el => el.classList.remove('now'));
+  }
+  function stepArrive(){
+    const i = S.si; S.sst = 'wait';
+    const el = cardEls()[i]; if(el) el.classList.add('now');
+    if(S.pattern[i] === 'R') S.restEnd = nowS() + S.beat;
+  }
+  function stepNext(){
+    if(S.si + 1 >= S.pattern.length){ S.sst = 'done'; setTimeout(finishStep, 500); }
+    else stepJump(S.si + 1);
+  }
+  function stepLoop(){
+    stopLoop();
+    const step = () => {
+      if(S.phase !== 'step'){ S.raf = 0; return; }
+      const t = nowS(), P = S.pattern;
+      let s = S.si, h = 0;
+      if(S.sst === 'jump'){
+        const p = Math.max(0, (t - S.sj.t0)/S.sj.dur);
+        if(p >= 1) stepArrive(); else { s = S.sj.from + p; h = null; }
+      }
+      placeBall(s, h);
+      const i = S.si;
+      if(S.sst === 'wait' && P[i] === 'R' && t >= S.restEnd){        /* うん を しずかに まてた */
+        cardEls()[i].querySelector('.res').outerHTML = MARK[S.restBad[i] ? 'restbad' : 'rest'];
+        if(S.restBad[i]) setMsg('ひとつずつ', stepPrompt());
+        stepNext();
+      }
+      const since = t - S.clapT; let H;
+      if(since < 0.26) H = {...mix(POSE.clap, POSE.ready, since < 0.06 ? 0 : easeOut(Math.min(1, (since - 0.06)/0.18))), burst: Math.max(0, 1 - since/0.26)};
+      else if(S.sst === 'wait' && P[i] === 'R') H = {...POSE.fist, fist: true};
+      else if(S.sst === 'wait' && P[i] === 'T') H = {...POSE.ready, dy: -5*Math.abs(Math.sin(t*Math.PI*1.6))};   /* まってるよ の ゆらゆら */
+      else H = {...POSE.ready};
+      drawHands(H);
+      S.raf = requestAnimationFrame(step);
+    };
+    S.raf = requestAnimationFrame(step);
+  }
+  function stepHit(src){
+    if(src !== CFG.mode || S.sst === 'done') return;
+    const P = S.pattern, t = nowS();
+    if(S.sst === 'jump'){                                         /* のる ちょっと まえなら のった ことに */
+      if((t - S.sj.t0)/S.sj.dur < 0.75) return;
+      stepArrive();
+    }
+    const i = S.si, el = cardEls()[i];
+    if(P[i] === 'T'){
+      if(src === 'tap') clapAt(ctx.currentTime, 0.5);
+      S.clapT = t;
+      el.querySelector('.res').outerHTML = MARK.g;
+      el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+      stepNext();
+    } else {
+      S.mist++; S.restBad[i] = true;
+      el.querySelector('.res').outerHTML = MARK.restbad;
+      el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+      setMsg('うん は グー！', 'たたかないで まってね'); oshii();
+      S.restEnd = t + S.beat;                                     /* もう 1はく まちなおし */
+    }
+  }
+  function finishStep(){
+    if(S.phase !== 'step') return;
+    stopLoop(); S.phase = 'result'; drawSpeed();
+    cardEls().forEach(el => el.classList.remove('now'));
+    placeBall(-1.5, 0); drawHands(POSE.ready);
+    $('playBtn').disabled = false; $('listenBtn').disabled = false; $('playBtn').textContent = 'もういっかい';
+    S.okd[S.qi] = true; drawDots();
+    setMsg(S.mist ? 'さいごまで できた！' : 'ぜんぶ できた！', S.mist ? `うん で ${S.mist}かい たたいちゃった。うんは グーで まとうね` : 'つぎへ すすもう');
+    pinpon();
+    $('nextBtn').hidden = false; $('nextBtn').textContent = 'つぎへ';
   }
 
   /* ───── はんてい ───── */
@@ -723,8 +835,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     cardEls().forEach(el => el.classList.remove('now'));
     placeBall(-1.5, 0); drawHands(POSE.ready);
     $('playBtn').disabled = false; $('listenBtn').disabled = false;
-    if(kind === 'listen'){ S.phase = 'idle'; setMsg('こんどは じぶんで！', '「やってみる」を おしてね'); return; }
-    S.phase = 'result';
+    if(kind === 'listen'){ S.phase = 'idle'; drawSpeed(); setMsg('こんどは じぶんで！', '「やってみる」を おしてね'); return; }
+    S.phase = 'result'; drawSpeed();
     const J = judge();
     cardEls().forEach((el, i) => { el.querySelector('.res').outerHTML = MARK[J.res[i].mark]; });
     $('playBtn').textContent = 'もういっかい';
@@ -758,7 +870,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     $('clearText').textContent = `レベル${S.lv}「${LV[S.lv].name}」　${QN}もん中 ${got}もん できたよ`;
     $('clear').hidden = false; fanfare();
   }
-  function goHome(){ stopLoop(); S.phase = 'idle'; $('clear').hidden = true; $('game').hidden = true; $('home').hidden = false; drawHome(); }
+  function goHome(){ stopLoop(); S.phase = 'idle'; drawSpeed(); $('clear').hidden = true; $('game').hidden = true; $('home').hidden = false; drawHome(); }
 
   /* ───── タイミング あわせ ───── */
   function openCalib(){
@@ -848,7 +960,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     $('modeTap').setAttribute('aria-pressed', CFG.mode === 'tap');
   }
   function drawSeg(){
-    $('bpmSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.bpm === CFG.bpm));
+    $('flowSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.flow === CFG.flow));
+    $('flowNote').textContent = CFG.flow === 'step' ? 'ボールが たん で まって くれるよ。パンしたら つぎへ。' : 'メトロノームの はやさで すすむよ。';
+    drawSpeed();
     $('metroSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.metro === CFG.metro));
     $('sens').value = CFG.sens;
   }
@@ -865,7 +979,20 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     }
   });
   $('modeTap').addEventListener('click', () => { CFG.mode = 'tap'; save(); disableMic(); drawModeBtns(); $('modeNote').classList.remove('warn'); $('modeNote').textContent = 'がめんの どこでも タップで パン！'; });
-  $('bpmSeg').addEventListener('click', e => { const b = e.target.closest('[data-bpm]'); if(!b) return; CFG.bpm = +b.dataset.bpm; save(); drawSeg(); });
+  $('flowSeg').addEventListener('click', e => { const b = e.target.closest('[data-flow]'); if(!b) return; CFG.flow = b.dataset.flow; save(); drawSeg(); });
+  /* はやさ：40〜120 を 4ずつ。ホームと ゲームの うえの − ＋ */
+  const BPM_MIN = 40, BPM_MAX = 120;
+  const spdWord = b => b < 60 ? 'ゆっくり' : b < 80 ? 'ふつう' : 'はやい';
+  function drawSpeed(){
+    document.querySelectorAll('.spdv').forEach(el => el.textContent = '♩=' + CFG.bpm);
+    document.querySelectorAll('.spdw').forEach(el => el.textContent = spdWord(CFG.bpm));
+    const busy = S.phase === 'listen' || S.phase === 'play' || S.phase === 'step';
+    document.querySelectorAll('[data-spd]').forEach(b => b.disabled = busy || (+b.dataset.spd < 0 ? CFG.bpm <= BPM_MIN : CFG.bpm >= BPM_MAX));
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-spd]'); if(!b || b.disabled) return;
+    CFG.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, CFG.bpm + 4*(+b.dataset.spd))); save(); drawSpeed();
+  });
   $('metroSeg').addEventListener('click', e => { const b = e.target.closest('[data-metro]'); if(!b) return; CFG.metro = b.dataset.metro; save(); drawSeg(); });
   $('sens').addEventListener('input', () => { CFG.sens = +$('sens').value; save(); applySens(); });
   $('calibOpen').addEventListener('click', openCalib);
@@ -882,7 +1009,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   $('clearHome').addEventListener('click', goHome);
   const tapDown = e => {
     if(CFG.mode !== 'tap') return;
-    if(S.phase !== 'play' && S.phase !== 'calib') return;
+    if(S.phase !== 'play' && S.phase !== 'calib' && S.phase !== 'step') return;
     if(e.target.closest && e.target.closest('button')) return;
     e.preventDefault();
     audio(); onHit(tapTime(e), 'tap');
@@ -891,14 +1018,14 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   $('calib').addEventListener('pointerdown', tapDown);
   document.addEventListener('keydown', e => {
     if(e.code !== 'Space' || e.repeat || CFG.mode !== 'tap') return;
-    if(S.phase !== 'play' && S.phase !== 'calib') return;
+    if(S.phase !== 'play' && S.phase !== 'calib' && S.phase !== 'step') return;
     e.preventDefault(); onHit(tapTime(e), 'tap');
   });
   window.addEventListener('resize', () => { if(!$('game').hidden){ layout(); if(S.phase === 'idle' || S.phase === 'result') placeBall(-1.5, 0); } });
 
   /* たしかめ用（ページの うごきには かんけい なし） */
   window.__tb = {
-    S, CFG, judge, now: heardNow, hit: (t, src='tap') => onHit(t, src), POSE, hands: P => drawHands(P), poseAt,
+    S, CFG, judge, now: heardNow, hit: (t, src='tap') => onHit(t, src), POSE, hands: P => drawHands(P), poseAt, step: () => ({si: S.si, sst: S.sst, mist: S.mist}),
     log: [],
     async synth(rel, amp=0.7, kind='clap'){                                         /* マイクの かわりに ざらざら音を ながして、みつけた 時刻を くらべる */
       const c = audio(); if(!det) det = await makeDetector(); applySens();

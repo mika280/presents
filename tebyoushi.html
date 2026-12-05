@@ -329,10 +329,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
       const q = p < 0.06 ? 0 : easeOut((p - 0.06)/0.16);
       return {...mix(POSE.clap, POSE.ready, q), burst: Math.max(0, 1 - p/0.24), sc: p < 0.06 ? 1.06 : 1};
     }
-    if(nxt === 'T'){                                             /* つぎが たん：ひらいて まつ → ちょっと ひいて → いっきに パン */
-      if(p < 0.72) return {...POSE.ready};
-      if(p < 0.84) return mix(POSE.ready, POSE.wind, easeOut((p - 0.72)/0.12));
-      return mix(POSE.wind, POSE.clap, Math.pow((p - 0.84)/0.16, 2));
+    if(nxt === 'T'){                                             /* つぎが たん：ひらいて まつ → いっきに パン（ため なし） */
+      if(p < 0.84) return {...POSE.ready};
+      return mix(POSE.ready, POSE.clap, Math.pow((p - 0.84)/0.16, 2));
     }
     return {...POSE.ready};
   }

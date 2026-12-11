@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>おとの かいだん</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
@@ -140,6 +141,27 @@ svg text{font-family:var(--font)}
 .lvrow{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;min-height:52px}
 .lvrow>span{font-weight:900;color:var(--sub)}
 
+/* ===== ①② の クイズ（かいだん・ピアノの うえで こたえあわせ） ===== */
+.sqmode{flex:none;flex-wrap:nowrap}
+.sqmode button{padding:8px 14px}
+@media (max-width:900px){.sqstars span{width:24px;height:24px;font-size:15px}}
+.sqbtns{gap:22px}
+.sqbtns .big{min-height:76px}
+.sqa{position:relative;min-width:min(220px,26vw);justify-content:center;transition:transform .1s,opacity .2s,box-shadow .2s}
+.sqa[data-a="hi"]{background:linear-gradient(#E3F2FF,#F5FAFF)}
+.sqa[data-a="lo"]{background:linear-gradient(#F5FAEC,#E6F2D5)}
+.sqa .arw{font-size:30px;color:var(--sub)}
+.sqbtns.wait .sqa{opacity:.45}
+.sqbtns.ready .sqa{animation:wake 1.6s ease-in-out infinite}
+.sqbtns.ready .sqa[data-a="hi"]{animation-delay:.8s}
+.sqa.ok{box-shadow:0 0 0 6px var(--go),0 3px 0 rgba(29,41,64,.14)}
+.sqa.ng{animation:shake .4s}
+.sqa.right{box-shadow:0 0 0 6px var(--accent),0 3px 0 rgba(29,41,64,.14);animation:glow 1s ease-in-out 2}
+.sqa .mark{position:absolute;right:-8px;top:-18px;font-size:40px;line-height:1}
+.sqplay{min-width:150px;justify-content:center}
+.sqplay.playing{animation:glow .7s ease-in-out infinite}
+.sqplay.nudge{animation:nudge .6s cubic-bezier(.3,1.6,.5,1)}
+
 /* ===== ④ こえ ===== */
 .vmsg{font-weight:700;color:var(--sub);font-size:16px;max-width:520px}
 
@@ -183,13 +205,13 @@ svg text{font-family:var(--font)}
         <g id="artStairs"></g>
       </svg>
       <b>さわって のぼろう</b>
-      <small>かいだんを タップ・なぞると おとが なるよ</small>
+      <small>かいだんを さわって おとを きこう ・ クイズも あるよ</small>
     </button>
     <button class="card" data-go="m2">
       <span class="num">2</span>
       <svg class="art" viewBox="0 0 240 140" aria-hidden="true"><g id="artMorph"></g></svg>
       <b>ピアノに へんしん</b>
-      <small>かいだんが ねころんで ピアノに なるよ</small>
+      <small>かいだんが ピアノに なるよ ・ クイズも あるよ</small>
     </button>
     <button class="card" data-go="m3">
       <span class="num">3</span>
@@ -222,11 +244,23 @@ svg text{font-family:var(--font)}
   <div class="bar">
     <button class="homebtn" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
     <div class="ttl">① さわって のぼろう</div>
+    <div class="seg sqmode">
+      <button data-m="play" aria-pressed="true">あそぶ</button>
+      <button data-m="dir" aria-pressed="false">クイズ あがる？ さがる？</button>
+    </div>
+    <span class="sp"></span>
+    <div class="stars sqstars" hidden></div>
   </div>
-  <div class="stage"><svg id="svg1" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg></div>
-  <div class="btns">
+  <div class="stage"><svg id="svg1" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg><div class="msg sqmsg" hidden></div>
+    <div class="celebrate sqcele" hidden><div class="hm emo">💮</div><b>5つ あつまったね！</b><small>タップで もういちど</small></div></div>
+  <div class="btns playbtns">
     <button class="big" id="m1down"><span class="arw">↙</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="lo"></svg><span class="w">さがる</span></button>
     <button class="big primary" id="m1up"><span class="w">あがる</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="hi"></svg><span class="arw">↗</span></button>
+  </div>
+  <div class="btns sqbtns wait" hidden>
+    <button class="big sqa" data-a="lo"><span class="arw sqarw">↙</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="lo"></svg><span class="w sqw">さがる</span></button>
+    <button class="big primary sqplay"><span class="sqpi">▶</span><span class="w sqpl">きいてね</span></button>
+    <button class="big sqa" data-a="hi"><span class="w sqw">あがる</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="hi"></svg><span class="arw sqarw">↗</span></button>
   </div>
 </div>
 
@@ -235,9 +269,16 @@ svg text{font-family:var(--font)}
   <div class="bar">
     <button class="homebtn" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
     <div class="ttl">② ピアノに へんしん</div>
+    <div class="seg sqmode">
+      <button data-m="play" aria-pressed="true">あそぶ</button>
+      <button data-m="dir" aria-pressed="false">クイズ あがる？ さがる？</button>
+    </div>
+    <span class="sp"></span>
+    <div class="stars sqstars" hidden></div>
   </div>
-  <div class="stage"><svg id="svg2" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg></div>
-  <div class="btns">
+  <div class="stage"><svg id="svg2" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg><div class="msg sqmsg" hidden></div>
+    <div class="celebrate sqcele" hidden><div class="hm emo">💮</div><b>5つ あつまったね！</b><small>タップで もういちど</small></div></div>
+  <div class="btns playbtns">
     <button class="big" id="m2down"><span id="m2dA">↙</span> <span class="w">さがる</span></button>
     <div class="morph">
       <label for="morphRange">かいだん</label>
@@ -246,6 +287,11 @@ svg text{font-family:var(--font)}
     </div>
     <button class="big primary" id="morphBtn">へんしん！</button>
     <button class="big" id="m2up"><span class="w">あがる</span> <span id="m2uA">↗</span></button>
+  </div>
+  <div class="btns sqbtns wait" hidden>
+    <button class="big sqa" data-a="lo"><span class="arw sqarw">↙</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="lo"></svg><span class="w sqw">さがる</span></button>
+    <button class="big primary sqplay"><span class="sqpi">▶</span><span class="w sqpl">きいてね</span></button>
+    <button class="big sqa" data-a="hi"><span class="w sqw">あがる</span><svg class="ic" viewBox="-50 -50 100 100" data-icon="hi"></svg><span class="arw sqarw">↗</span></button>
   </div>
 </div>
 
@@ -585,7 +631,7 @@ function makeStairs(svg, prefix){
   let dragging = false, last = -1;
   const colAt = e => { const p = svgPt(svg, e); const i = Math.floor((p.x - X0)/CW); return (p.x < X0 - 10 || p.x > X0 + 8*CW + 10) ? {i:-1, p} : {i:clamp(i,0,7), p}; };
   svg.addEventListener('pointerdown', e => {
-    ac(); st.stop();
+    ac(); if(st.locked) return; st.stop();
     const {i, p} = colAt(e);
     if(i < 0){
       const hp = st.hiPos.transform.baseVal.consolidate().matrix, lp = st.loPos.transform.baseVal.consolidate().matrix;
@@ -650,6 +696,123 @@ morphBtn.addEventListener('click', () => {
 });
 $('#m2up').addEventListener('click', () => { ac(); S2.auto(1); });
 $('#m2down').addEventListener('click', () => { ac(); S2.auto(-1); });
+
+/* ---------------- ①② の クイズ ----------------
+   上の「あがる？さがる？」「たかい？ひくい？」で クイズに なる。
+   きく あいだは キャラクターは うごかない（かいだんも さわれない）。
+   こたえたら 同じ おとを もういちど ならしながら、キャラクターが かいだん（ピアノ）を うごいて みせる */
+function stairQuiz(n, S){
+  const scr = $('#m' + n), svg = S.svg;
+  const segM = scr.querySelector('.sqmode'), stars = scr.querySelector('.sqstars');
+  const pb = scr.querySelector('.playbtns'), qb = scr.querySelector('.sqbtns');
+  const playB = qb.querySelector('.sqplay'), lbl = playB.querySelector('.sqpl'), ico = playB.querySelector('.sqpi');
+  const msg = scr.querySelector('.sqmsg'), cele = scr.querySelector('.sqcele');
+  const T = {mode:'play', cur:null, heard:false, answered:false, stars:0, timers:[]};
+  const clr = () => { T.timers.forEach(clearTimeout); T.timers = []; };
+  const gap = () => .4;
+  function make(){
+    /* まずは ドレミファソラシド（あがる）か ドシラソファミレド（さがる）の 2つだけ（12-12 石川さん） */
+    let up = Math.random() < .5;
+    /* 同じ こたえが 3かい つづかないように */
+    const h = T.hist || (T.hist = []);
+    if(h.length >= 2 && h[h.length-1] === h[h.length-2]) up = !h[h.length-1];
+    h.push(up); if(h.length > 2) h.shift();
+    return {ans: up ? 'hi' : 'lo', notes: up ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0]};
+  }
+  function labels(){
+    const reg = T.mode === 'reg', piano = S.f > .5;
+    qb.querySelector('[data-a="lo"] .sqw').textContent = reg ? 'ひくい' : 'さがる';
+    qb.querySelector('[data-a="hi"] .sqw').textContent = reg ? 'たかい' : 'あがる';
+    qb.querySelector('[data-a="lo"] .sqarw').textContent = piano ? '←' : '↙';
+    qb.querySelector('[data-a="hi"] .sqarw').textContent = piano ? '→' : '↗';
+  }
+  const renderStars = () => { stars.innerHTML = Array.from({length:5}, (_, i) => `<span class="${i < T.stars ? 'on' : ''}">★</span>`).join(''); };
+  function say(text, cls){ msg.textContent = text; msg.className = 'msg sqmsg ' + cls; msg.hidden = !cfg.moji; }
+  function next(){
+    clr(); S.stop();
+    T.cur = make(); T.heard = false; T.answered = false; S.locked = true;
+    /* きく あいだは キャラクターを かくす（いる ばしょで こたえを よそうしない・12-12 石川さん） */
+    S.chr.style.transition = 'none'; S.chr.style.opacity = 0;
+    qb.querySelectorAll('.sqa').forEach(b => { b.classList.remove('ok', 'ng', 'right'); b.querySelector('.mark')?.remove(); });
+    qb.classList.add('wait'); qb.classList.remove('ready');
+    playB.hidden = false; playB.classList.remove('playing'); ico.textContent = '▶'; lbl.textContent = 'きいてね';
+    msg.hidden = true; svg.querySelector('.bubbles').innerHTML = '';
+    labels();
+  }
+  function sound(){
+    const g = gap(), ns = T.cur.notes;
+    ns.forEach((d, k) => note(NOTE_M[d], k*g, k === ns.length - 1 ? .9 : .5, .2));
+    return (ns.length - 1)*g + .9;
+  }
+  /* こたえあわせ：キャラクターが きいた とおりに うごく */
+  function reveal(done){
+    const g = gap(), ns = T.cur.notes;
+    /* さいしょの おとの だんに ふわっと でてきてから うごく */
+    S.cur = ns[0]; S.setF(S.f);
+    S.chr.style.transition = 'opacity .35s'; S.chr.style.opacity = 1;
+    ns.forEach((d, k) => T.timers.push(setTimeout(() => S.go(d, {quiet:true}), 350 + k*g*1000)));
+    T.timers.push(setTimeout(() => {
+      const hi = T.cur.ans === 'hi', reg = T.mode === 'reg';
+      bounce((hi ? S.hiPos : S.loPos).querySelector('.bnc'));
+      bubble(svg, S.cx, S.cy - 46, reg ? (hi ? 'たかい おと' : 'ひくい おと') : (hi ? (S.f > .5 ? 'みぎへ あがった' : 'のぼった') : (S.f > .5 ? 'ひだりへ さがった' : 'おりた')));
+      done();
+    }, ((ns.length - 1)*g + .5)*1000 + 350));
+  }
+  playB.addEventListener('click', () => {
+    ac();
+    if(T.answered){ next(); return; }
+    clr();
+    const dur = sound();
+    playB.classList.add('playing'); qb.classList.remove('ready');
+    T.timers.push(setTimeout(() => {
+      playB.classList.remove('playing'); T.heard = true;
+      qb.classList.remove('wait'); qb.classList.add('ready');
+      ico.textContent = '🔁'; lbl.textContent = 'もういちど';
+      say('どっちかな？', 'ask');
+    }, dur*1000));
+  });
+  function answer(a){
+    if(T.mode === 'play' || T.answered) return;
+    if(!T.heard){ playB.classList.remove('nudge'); void playB.offsetWidth; playB.classList.add('nudge'); return; }
+    clr(); T.answered = true;
+    qb.classList.remove('ready', 'wait'); playB.classList.remove('playing');
+    const ok = a === T.cur.ans, reg = T.mode === 'reg';
+    const btn = qb.querySelector(`.sqa[data-a="${a}"]`), right = qb.querySelector(`.sqa[data-a="${T.cur.ans}"]`);
+    const word = T.cur.ans === 'hi' ? (reg ? 'たかい おと' : 'あがった') : (reg ? 'ひくい おと' : 'さがった');
+    playB.hidden = true;
+    if(ok){
+      pinpon(); T.stars = Math.min(5, T.stars + 1); renderStars();
+      btn.classList.add('ok'); btn.insertAdjacentHTML('beforeend', '<span class="mark emo">⭕</span>');
+      say(`ピンポーン！ ${word}${reg ? 'だね' : 'ね'}`, 'ok');
+    } else {
+      softNo(); btn.classList.add('ng'); right.classList.add('right');
+      say(`こっち だったよ。${word}${reg ? '' : 'ね'}`, 'ng');
+    }
+    T.timers.push(setTimeout(() => reveal(() => {
+      /* こたえたあとは かいだんを さわって たしかめても いい */
+      S.locked = false;
+      ico.textContent = ''; lbl.textContent = 'つぎ ▶'; playB.hidden = false;
+      if(ok && T.stars >= 5){ fanfare(); cele.hidden = false; }
+    }), 800));
+  }
+  qb.querySelectorAll('.sqa').forEach(b => b.addEventListener('click', () => { ac(); answer(b.dataset.a); }));
+  cele.addEventListener('click', () => { cele.hidden = true; T.stars = 0; renderStars(); next(); });
+  function setMode(m){
+    T.mode = m; clr(); S.stop(); cele.hidden = true;
+    segM.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+    const quizOn = m !== 'play';
+    pb.hidden = quizOn; qb.hidden = !quizOn; stars.hidden = !quizOn;
+    if(quizOn){ T.stars = 0; renderStars(); T.cur = null; next(); }
+    else { S.locked = false; msg.hidden = true; S.chr.style.transition = ''; S.chr.style.opacity = 1; }
+  }
+  segM.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; ac(); setMode(b.dataset.m); });
+  return {
+    stop(){ clr(); },
+    enter(){ if(T.mode !== 'play') next(); },
+    refresh(){ if(T.mode !== 'play') labels(); }
+  };
+}
+const SQ1 = stairQuiz(1, S1), SQ2 = stairQuiz(2, S2);
 
 /* ---------------- ③ きいて あてよう ---------------- */
 const DEG = [0,2,4,5,7,9,11];
@@ -957,9 +1120,11 @@ $('#micBtn').addEventListener('click', () => { V.on ? micStop() : micStart(); })
 
 /* ---------------- がめん きりかえ ---------------- */
 function show(id){
-  S1.stop(); S2.stop(); clearQTimers(); fEnd();
+  S1.stop(); S2.stop(); SQ1.stop(); SQ2.stop(); clearQTimers(); fEnd();
   if(id !== 'm4'){ if(V.on) micStop(); cancelAnimationFrame(V.raf); V.raf = 0; }
   $$('.screen').forEach(s => s.hidden = s.id !== id);
+  if(id === 'm1') SQ1.enter();
+  if(id === 'm2') SQ2.enter();
   if(id === 'm3'){ qLabels(); renderStars(); if(!Q.cur) nextQ(); }
   if(id === 'm4' && !V.raf){ V.trail = []; V.raf = requestAnimationFrame(vloop); }
 }
